@@ -96,5 +96,19 @@ class TestGeminiClient(unittest.TestCase):
         )
         self.assertEqual(client_aq._build_headers()["x-goog-api-key"], "AQ.DummyKeyForTesting")
 
+    def test_long_retry_delay_falls_back_without_sleeping(self):
+        import io
+        import urllib.error
+        from unittest import mock
+
+        body = b'{"error": {"code": 429, "details": [{"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "71992s"}]}}'
+        err = urllib.error.HTTPError("url", 429, "Too Many Requests", {}, io.BytesIO(body))
+        limiter = RateLimiter(rpm=0, tpm=0)
+        client = GeminiClient(api_key="AIzaDummyKeyForTesting", rate_limiter=limiter)
+        with mock.patch("urllib.request.urlopen", side_effect=err) as urlopen,              mock.patch("src.agent.gemini_client.time.sleep") as sleep:
+            self.assertIsNone(client.generate("hi"))
+        self.assertEqual(urlopen.call_count, 1)
+        sleep.assert_not_called()
+
 if __name__ == "__main__":
     unittest.main()

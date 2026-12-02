@@ -39,6 +39,7 @@ load_dotenv()
 DEFAULT_RPM = 15          # requests per minute
 DEFAULT_TPM = 250_000     # tokens per minute
 DEFAULT_MAX_RETRIES = 3   # retries on HTTP 429 / 503
+DEFAULT_MAX_RETRY_DELAY = 60  # seconds; a longer server-requested wait (e.g. daily quota) is not worth blocking on
 MAX_OUTPUT_TOKENS = 2048
 RETRYABLE_HTTP_CODES = (429, 503)
 
@@ -169,6 +170,7 @@ class GeminiClient:
         self.rpm = rpm if rpm is not None else _env_int("GEMINI_RPM", DEFAULT_RPM)
         self.tpm = tpm if tpm is not None else _env_int("GEMINI_TPM", DEFAULT_TPM)
         self.max_retries = max_retries if max_retries is not None else _env_int("GEMINI_MAX_RETRIES", DEFAULT_MAX_RETRIES)
+        self.max_retry_delay = _env_int("GEMINI_MAX_RETRY_DELAY", DEFAULT_MAX_RETRY_DELAY)
         self.rate_limiter = rate_limiter or get_shared_limiter(self.model, self.rpm, self.tpm)
 
     def is_available(self) -> bool:
@@ -244,6 +246,14 @@ class GeminiClient:
                 err_msg = e.read().decode("utf-8", errors="replace")
                 if e.code in RETRYABLE_HTTP_CODES and attempt < self.max_retries:
                     delay = parse_retry_delay(err_msg) or min(5.0 * (2 ** attempt), 60.0)
+                    if delay > self.max_retry_delay:
+                        # Usually the per-day quota: waiting hours would hang the request, so fall back now.
+                        print(
+                            f"[GeminiClient HTTPError {e.code}] server asks to wait {delay:.0f}s "
+                            f"(> {self.max_retry_delay}s, likely daily quota exhausted); "
+                            "using deterministic template instead"
+                        )
+                        return None
                     print(f"[GeminiClient HTTPError {e.code}] retry {attempt + 1}/{self.max_retries} in {delay:.1f}s")
                     time.sleep(delay)
                     continue
