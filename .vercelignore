@@ -1,0 +1,10 @@
+.env
+.git
+__pycache__
+*.pyc
+data/raw
+data/processed/aqi_2026_conflicts.csv
+tests
+eval
+benchmark
+myplane

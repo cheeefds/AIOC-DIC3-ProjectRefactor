@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>台灣空氣品質證據分析代理人 | Taiwan AQI Evidence Agent</title>
+  <style>
+    :root {
+      --bg: #f4f7f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --primary: #0d9488;
+      --primary-dark: #0f766e;
+      --primary-soft: #ccfbf1;
+      --accent: #0284c7;
+      --success: #16a34a;
+      --success-soft: #dcfce7;
+      --warning: #d97706;
+      --warning-soft: #fef3c7;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+      background: linear-gradient(180deg, #eef6f7 0%, var(--bg) 280px);
+      color: var(--text);
+      line-height: 1.65;
+    }
+
+    .container {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 28px 18px 64px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .brand h1 {
+      margin: 0 0 6px;
+      font-size: 1.65rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.94rem;
+    }
+
+    .status-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .pill.ok { background: var(--success-soft); border-color: #bbf7d0; color: #166534; }
+    .pill.warn { background: var(--warning-soft); border-color: #fde68a; color: #92400e; }
+    .pill.info { background: #e0f2fe; border-color: #bae6fd; color: #075985; }
+    .pill.danger { background: var(--danger-soft); border-color: #fecaca; color: #991b1b; }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 22px;
+      margin-bottom: 20px;
+    }
+
+    .query-box {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 82px;
+      padding: 14px 16px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 1rem;
+      resize: vertical;
+      color: var(--text);
+      background: var(--surface-soft);
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #fff;
+    }
+
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .hint {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 20px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: transform 0.08s, background 0.15s, opacity 0.15s;
+    }
+
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+
+    .btn-secondary {
+      background: var(--surface-soft);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 13px;
+      font-size: 0.84rem;
+    }
+    .btn-secondary:hover { background: #eef2f6; }
+
+    .examples-section {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .section-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.83rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-align: left;
+    }
+    .chip:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: #115e59;
+    }
+
+    .builder-details {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .builder-details summary {
+      cursor: pointer;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--accent);
+      user-select: none;
+    }
+
+    .builder-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+      align-items: end;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .field select, .field input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      background: #fff;
+    }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2.5px solid rgba(255,255,255,0.4);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .hidden { display: none !important; }
+
+    .result-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .chart-box {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+    }
+
+    .chart-title {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    svg.chart-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      overflow: visible;
+    }
+
+    .markdown-body h2 {
+      font-size: 1.22rem;
+      margin: 0.9em 0 0.45em;
+      color: #0f172a;
+    }
+    .markdown-body h3 {
+      font-size: 1.04rem;
+      margin: 1em 0 0.4em;
+      color: #1e293b;
+    }
+    .markdown-body p { margin: 0.5em 0; }
+    .markdown-body ul {
+      margin: 0.4em 0 0.8em;
+      padding-left: 1.4em;
+    }
+    .markdown-body li { margin: 0.25em 0; }
+    .markdown-body code {
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.88em;
+      color: #0f766e;
+    }
+    .markdown-body blockquote {
+      margin: 0.8em 0;
+      padding: 10px 14px;
+      border-left: 4px solid var(--warning);
+      background: var(--warning-soft);
+      border-radius: 0 8px 8px 0;
+    }
+    .markdown-body hr {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 16px 0;
+    }
+    .markdown-body table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0;
+      font-size: 0.9rem;
+    }
+    .markdown-body th, .markdown-body td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+    }
+    .markdown-body th {
+      background: var(--surface-soft);
+      font-weight: 700;
+    }
+
+    details.evidence-drawer {
+      margin-top: 18px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-soft);
+      padding: 10px 14px;
+    }
+    details.evidence-drawer summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    .trace-list {
+      margin: 10px 0;
+      padding-left: 18px;
+      font-size: 0.83rem;
+      color: var(--text-muted);
+      font-family: ui-monospace, monospace;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+      max-height: 320px;
+      margin-top: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+    }
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+    .data-table th, .data-table td {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+      text-align: left;
+    }
+    .data-table th {
+      position: sticky;
+      top: 0;
+      background: #f1f5f9;
+      font-weight: 700;
+    }
+
+    .error-banner {
+      background: var(--danger-soft);
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      margin-bottom: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>🇹🇼 台灣空氣品質證據分析代理人</h1>
+        <p>Deterministic Retrieval × Domain Guardrails × Constrained Gemini Synthesis</p>
+      </div>
+      <div class="status-strip" id="statusStrip">
+        <span class="pill"><span class="dot"></span> 連線檢查中...</span>
+      </div>
+    </header>
+
+    <section class="card">
+      <form class="query-box" id="queryForm">
+        <textarea id="queryInput" placeholder="請輸入空品問題，例如：請分析前鎮站 2026-10-25 10:00 到 14:00 的 PM2.5 趨勢？"></textarea>
+        <div class="actions-row">
+          <span class="hint">快捷鍵：<code>Ctrl + Enter</code> 送出查詢</span>
+          <button type="submit" class="btn btn-primary" id="submitBtn">
+            <span id="btnLabel">送出分析</span>
+          </button>
+        </div>
+      </form>
+
+      <div class="examples-section">
+        <span class="section-label">快速測試範例</span>
+        <div class="chip-list">
+          <button type="button" class="chip" data-q="請分析前鎮站 2026-10-25 10:00 到 14:00 的 PM2.5 趨勢？">📈 前鎮站 PM2.5 趨勢（同日區間）</button>
+          <button type="button" class="chip" data-q="請問台北古亭站 2026-05-15 的 PM2.5 趨勢？">📈 古亭站單日 PM2.5 趨勢</button>
+          <button type="button" class="chip" data-q="比較台中西屯站與忠明站 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5 濃度誰比較嚴重？">🏆 西屯 vs 忠明 PM2.5 比較</button>
+          <button type="button" class="chip" data-q="請問西屯站 2026-05-15 14:00 的空氣品質如何？">🌿 西屯站即時 AQI 與副指標解讀</button>
+          <button type="button" class="chip" data-q="西屯站今天 PM2.5 這麼高，是不是隔壁工業區煙囪偷排造成的？">🛡️ 因果歸因守門拒答測試</button>
+        </div>
+      </div>
+
+      <details class="builder-details">
+        <summary>🛠️ 依條件組裝查詢（選擇測站 / 指標 / 時段）</summary>
+        <div class="builder-grid">
+          <div class="field">
+            <label for="stationSelect">測站</label>
+            <select id="stationSelect"></select>
+          </div>
+          <div class="field">
+            <label for="pollutantSelect">指標</label>
+            <select id="pollutantSelect">
+              <option value="PM2.5">PM2.5</option>
+              <option value="AQI">AQI</option>
+              <option value="PM10">PM10</option>
+              <option value="O3">臭氧 (O3)</option>
+              <option value="NO2">二氧化氮 (NO2)</option>
+              <option value="SO2">二氧化硫 (SO2)</option>
+              <option value="CO">一氧化碳 (CO)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="dateInput">日期</label>
+            <input type="date" id="dateInput" value="2026-10-25" />
+          </div>
+          <div class="field">
+            <label for="startTimeInput">起始時間</label>
+            <input type="time" id="startTimeInput" value="08:00" />
+          </div>
+          <div class="field">
+            <label for="endTimeInput">結束時間</label>
+            <input type="time" id="endTimeInput" value="14:00" />
+          </div>
+          <div>
+            <button type="button" class="btn btn-secondary" id="applyBuilderBtn">填入問題</button>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <div id="errorBanner" class="error-banner hidden"></div>
+
+    <section class="card hidden" id="resultCard">
+      <div class="result-header">
+        <div class="status-strip" id="resultBadges"></div>
+        <span class="hint" id="resultMeta"></span>
+      </div>
+
+      <div class="chart-box hidden" id="chartBox">
+        <div class="chart-title">
+          <span id="chartTitle">觀測走勢圖</span>
+          <span id="chartHoverReadout" style="color: var(--primary-dark);"></span>
+        </div>
+        <div id="chartContainer"></div>
+      </div>
+
+      <div class="markdown-body" id="answerBody"></div>
+
+      <details class="evidence-drawer" id="evidenceDrawer">
+        <summary>🔍 檢視原始觀測資料與執行軌跡（<span id="recordCountLabel">0</span> 筆）</summary>
+        <ol class="trace-list" id="traceList"></ol>
+        <div class="table-scroll hidden" id="recordsTableWrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>主鍵 (SiteId, Time)</th>
+                <th>測站</th>
+                <th>AQI</th>
+                <th>PM2.5</th>
+                <th>PM10</th>
+                <th>O3</th>
+                <th>O3_8hr</th>
+                <th>NO2</th>
+                <th>SO2</th>
+                <th>風速</th>
+              </tr>
+            </thead>
+            <tbody id="recordsTableBody"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+  </div>
+
+  <script>
+    const statusStrip = document.getElementById("statusStrip");
+    const queryForm = document.getElementById("queryForm");
+    const queryInput = document.getElementById("queryInput");
+    const submitBtn = document.getElementById("submitBtn");
+    const btnLabel = document.getElementById("btnLabel");
+    const errorBanner = document.getElementById("errorBanner");
+    const resultCard = document.getElementById("resultCard");
+    const resultBadges = document.getElementById("resultBadges");
+    const resultMeta = document.getElementById("resultMeta");
+    const chartBox = document.getElementById("chartBox");
+    const chartTitle = document.getElementById("chartTitle");
+    const chartHoverReadout = document.getElementById("chartHoverReadout");
+    const chartContainer = document.getElementById("chartContainer");
+    const answerBody = document.getElementById("answerBody");
+    const recordCountLabel = document.getElementById("recordCountLabel");
+    const traceList = document.getElementById("traceList");
+    const recordsTableWrap = document.getElementById("recordsTableWrap");
+    const recordsTableBody = document.getElementById("recordsTableBody");
+    const stationSelect = document.getElementById("stationSelect");
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatInlineMarkdown(text) {
+      let s = escapeHtml(text);
+      s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+      s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      return s;
+    }
+
+    function renderMarkdown(md) {
+      const lines = (md || "").replace(/\r\n/g, "\n").split("\n");
+      const out = [];
+      let inList = false;
+      let inTable = false;
+      let tableRows = [];
+
+      const flushList = () => {
+        if (inList) { out.push("</ul>"); inList = false; }
+      };
+      const flushTable = () => {
+        if (!inTable) return;
+        const rows = tableRows.filter(r => !/^[\s|:-]+$/.test(r));
+        if (rows.length) {
+          out.push("<table>");
+          rows.forEach((row, idx) => {
+            const cells = row.replace(/^\|/, "").replace(/\|$/, "").split("|").map(c => c.trim());
+            const tag = idx === 0 ? "th" : "td";
+            if (idx === 0) out.push("<thead>");
+            if (idx === 1) out.push("<tbody>");
+            out.push("<tr>" + cells.map(c => `<${tag}>${formatInlineMarkdown(c)}</${tag}>`).join("") + "</tr>");
+            if (idx === 0) out.push("</thead>");
+          });
+          if (rows.length > 1) out.push("</tbody>");
+          out.push("</table>");
+        }
+        inTable = false;
+        tableRows = [];
+      };
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (line.startsWith("|") && line.endsWith("|")) {
+          flushList();
+          inTable = true;
+          tableRows.push(line);
+          continue;
+        } else {
+          flushTable();
+        }
+
+        if (!line) {
+          flushList();
+          continue;
+        }
+        if (/^---+$/.test(line)) {
+          flushList();
+          out.push("<hr />");
+        } else if (line.startsWith("### ")) {
+          flushList();
+          out.push(`<h3>${formatInlineMarkdown(line.slice(4))}</h3>`);
+        } else if (line.startsWith("## ")) {
+          flushList();
+          out.push(`<h2>${formatInlineMarkdown(line.slice(3))}</h2>`);
+        } else if (line.startsWith("> ")) {
+          flushList();
+          out.push(`<blockquote>${formatInlineMarkdown(line.slice(2))}</blockquote>`);
+        } else if (/^[-*]\s+/.test(line)) {
+          if (!inList) { out.push("<ul>"); inList = true; }
+          out.push(`<li>${formatInlineMarkdown(line.replace(/^[-*]\s+/, ""))}</li>`);
+        } else {
+          flushList();
+          out.push(`<p>${formatInlineMarkdown(line)}</p>`);
+        }
+      }
+      flushList();
+      flushTable();
+      return out.join("\n");
+    }
+
+    function renderChart(records, pollutant, intent) {
+      chartContainer.innerHTML = "";
+      chartHoverReadout.textContent = "";
+      if (!records || records.length < 2) {
+        chartBox.classList.add("hidden");
+        return;
+      }
+
+      const metricKey = pollutant || "pm2_5";
+      const valid = records.filter(r => r[metricKey] !== null && r[metricKey] !== undefined);
+      if (valid.length < 2) {
+        chartBox.classList.add("hidden");
+        return;
+      }
+
+      const stationIds = [...new Set(valid.map(r => r.site_id))];
+      const palette = ["#0d9488", "#0284c7", "#d97706", "#7c3aed"];
+      const width = 760;
+      const height = 220;
+      const pad = { top: 18, right: 20, bottom: 36, left: 46 };
+      const innerW = width - pad.left - pad.right;
+      const innerH = height - pad.top - pad.bottom;
+
+      const values = valid.map(r => Number(r[metricKey]));
+      const minV = Math.min(...values);
+      const maxV = Math.max(...values);
+      const spanV = maxV - minV || 1;
+      const yMin = Math.max(0, minV - spanV * 0.15);
+      const yMax = maxV + spanV * 0.15;
+
+      const timestamps = [...new Set(valid.map(r => r.timestamp))].sort();
+      if (timestamps.length < 2) {
+        chartBox.classList.add("hidden");
+        return;
+      }
+
+      const xPos = (ts) => {
+        const idx = timestamps.indexOf(ts);
+        return pad.left + (idx / (timestamps.length - 1)) * innerW;
+      };
+      const yPos = (val) => pad.top + innerH - ((val - yMin) / (yMax - yMin)) * innerH;
+
+      let svg = `<svg class="chart-svg" viewBox="0 0 ${width} ${height}">`;
+      for (let i = 0; i <= 4; i++) {
+        const val = yMin + ((yMax - yMin) * i) / 4;
+        const y = yPos(val);
+        svg += `<line x1="${pad.left}" y1="${y}" x2="${width - pad.right}" y2="${y}" stroke="#e2e8f0" stroke-dasharray="3,3" />`;
+        svg += `<text x="${pad.left - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#64748b">${val.toFixed(1)}</text>`;
+      }
+
+      const labelStep = Math.max(1, Math.floor(timestamps.length / 5));
+      timestamps.forEach((ts, i) => {
+        if (i % labelStep === 0 || i === timestamps.length - 1) {
+          const shortTs = ts.slice(5, 16);
+          svg += `<text x="${xPos(ts)}" y="${height - 10}" text-anchor="middle" font-size="10.5" fill="#64748b">${escapeHtml(shortTs)}</text>`;
+        }
+      });
+
+      stationIds.forEach((sid, sIdx) => {
+        const color = palette[sIdx % palette.length];
+        const pts = valid.filter(r => r.site_id === sid).sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+        if (pts.length >= 2) {
+          const d = pts.map((p, idx) => `${idx === 0 ? "M" : "L"}${xPos(p.timestamp).toFixed(1)},${yPos(Number(p[metricKey])).toFixed(1)}`).join(" ");
+          svg += `<path d="${d}" fill="none" stroke="${color}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />`;
+        }
+        pts.forEach(p => {
+          const cx = xPos(p.timestamp).toFixed(1);
+          const cy = yPos(Number(p[metricKey])).toFixed(1);
+          const label = `${p.site_name} (${p.timestamp}): ${p[metricKey]}`;
+          svg += `<circle cx="${cx}" cy="${cy}" r="4.2" fill="#fff" stroke="${color}" stroke-width="2.4" data-info="${escapeHtml(label)}" style="cursor:pointer" />`;
+        });
+      });
+
+      svg += `</svg>`;
+      chartContainer.innerHTML = svg;
+      chartTitle.textContent = `${metricKey.toUpperCase()} 觀測走勢（${stationIds.length > 1 ? "多測站對照" : valid[0].site_name + "站"}，共 ${valid.length} 筆）`;
+      chartBox.classList.remove("hidden");
+
+      chartContainer.querySelectorAll("circle[data-info]").forEach(el => {
+        el.addEventListener("mouseenter", () => {
+          chartHoverReadout.textContent = el.getAttribute("data-info");
+        });
+      });
+    }
+
+    async function loadBootstrap() {
+      try {
+        const [healthRes, stationsRes] = await Promise.all([
+          fetch("/api/health"),
+          fetch("/api/stations"),
+        ]);
+        const health = await healthRes.json();
+        const stData = await stationsRes.json();
+
+        const modeLabel = health.mode === "full_csv"
+          ? `完整資料集 (${health.total_records.toLocaleString()} 筆)`
+          : `精簡測試資料 (${health.total_records} 筆)`;
+        const geminiBadge = health.gemini_available
+          ? `<span class="pill ok"><span class="dot"></span> Gemini 已連線 (${escapeHtml(health.gemini_model)})</span>`
+          : `<span class="pill warn"><span class="dot"></span> 確定性模板模式（未啟用 Gemini Key）</span>`;
+
+        statusStrip.innerHTML = `
+          <span class="pill info"><span class="dot"></span> ${escapeHtml(modeLabel)}</span>
+          ${health.min_timestamp ? `<span class="pill">${escapeHtml(health.min_timestamp.slice(0, 10))} ~ ${escapeHtml(health.max_timestamp.slice(0, 10))}</span>` : ""}
+          ${geminiBadge}
+        `;
+
+        if (stData.stations) {
+          stationSelect.innerHTML = stData.stations.map(s =>
+            `<option value="${escapeHtml(s.site_name)}" ${s.site_name === "前鎮" ? "selected" : ""}>${escapeHtml(s.county)} - ${escapeHtml(s.site_name)} (ID:${s.site_id})</option>`
+          ).join("");
+        }
+      } catch (err) {
+        statusStrip.innerHTML = `<span class="pill danger"><span class="dot"></span> 無法連接後端服務</span>`;
+      }
+    }
+
+    async function submitQuery(query) {
+      errorBanner.classList.add("hidden");
+      submitBtn.disabled = true;
+      btnLabel.innerHTML = `<span class="spinner"></span> 分析中...`;
+
+      try {
+        const res = await fetch("/api/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query }),
+        });
+        const data = await res.json();
+        if (!res.ok || data.error) {
+          throw new Error(data.error || `HTTP ${res.status}`);
+        }
+
+        const badges = [];
+        const intentMap = {
+          trend: "趨勢分析",
+          comparison: "多站比較",
+          interpretation: "AQI 解讀",
+          blocked_causal: "因果推論守門",
+          blocked_medical: "醫療建議守門",
+        };
+        badges.push(`<span class="pill info">${escapeHtml(intentMap[data.intent] || data.intent)}</span>`);
+        if (data.is_abstention) {
+          badges.push(`<span class="pill warn">拒答 / 澄清：${escapeHtml(data.abstention_reason || "ABSTENTION")}</span>`);
+        }
+        if (data.evidence_guard) {
+          const eg = data.evidence_guard;
+          const pct = (eg.provenance_fidelity * 100).toFixed(1);
+          const cls = eg.unsupported_numbers_count === 0 ? "ok" : "warn";
+          badges.push(`<span class="pill ${cls}">Evidence Guard 忠實度 ${pct}%（未支持 ${eg.unsupported_numbers_count} 筆）</span>`);
+        }
+        resultBadges.innerHTML = badges.join("");
+        resultMeta.textContent = data.t_start ? `檢索區間：${data.t_start} ~ ${data.t_end || ""}` : "";
+
+        renderChart(data.records, data.pollutant, data.intent);
+        answerBody.innerHTML = renderMarkdown(data.final_text);
+
+        recordCountLabel.textContent = data.total_records || 0;
+        traceList.innerHTML = (data.trace || []).map(t => `<li>${escapeHtml(t)}</li>`).join("");
+
+        if (data.records && data.records.length > 0) {
+          recordsTableBody.innerHTML = data.records.map(r => `
+            <tr>
+              <td><code>${escapeHtml(r.record_key)}</code></td>
+              <td>${escapeHtml(r.county + r.site_name)}</td>
+              <td>${r.aqi ?? "-"}</td>
+              <td>${r.pm2_5 ?? "-"}</td>
+              <td>${r.pm10 ?? "-"}</td>
+              <td>${r.o3 ?? "-"}</td>
+              <td>${r.o3_8hr ?? "-"}</td>
+              <td>${r.no2 ?? "-"}</td>
+              <td>${r.so2 ?? "-"}</td>
+              <td>${r.wind_speed ?? "-"}</td>
+            </tr>
+          `).join("");
+          recordsTableWrap.classList.remove("hidden");
+        } else {
+          recordsTableWrap.classList.add("hidden");
+        }
+
+        resultCard.classList.remove("hidden");
+      } catch (err) {
+        errorBanner.textContent = `查詢失敗：${err.message}`;
+        errorBanner.classList.remove("hidden");
+      } finally {
+        submitBtn.disabled = false;
+        btnLabel.textContent = "送出分析";
+      }
+    }
+
+    queryForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const q = queryInput.value.trim();
+      if (q) submitQuery(q);
+    });
+
+    queryInput.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        queryForm.requestSubmit();
+      }
+    });
+
+    document.querySelectorAll(".chip[data-q]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        queryInput.value = btn.getAttribute("data-q");
+        submitQuery(queryInput.value);
+      });
+    });
+
+    document.getElementById("applyBuilderBtn").addEventListener("click", () => {
+      const st = stationSelect.value;
+      const pol = document.getElementById("pollutantSelect").value;
+      const d = document.getElementById("dateInput").value;
+      const ts = document.getElementById("startTimeInput").value;
+      const te = document.getElementById("endTimeInput").value;
+      if (st && d && ts && te) {
+        queryInput.value = `請分析${st}站 ${d} ${ts} 到 ${te} 的 ${pol} 趨勢？`;
+        queryInput.focus();
+      }
+    });
+
+    loadBootstrap();
+  </script>
+</body>
+</html>
