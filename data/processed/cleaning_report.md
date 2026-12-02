@@ -4,10 +4,10 @@
 - **Audit Period**: 2026-01-01 to 2026-10-29
 - **Raw CSV Files Audited**: 10
 - **Total Raw Input Rows**: 979,537
-- **Valid Clean Observations**: 610,758
+- **Valid Clean Observations**: 610,762
 - **Isolated Conflict Groups**: 8
-- **Total Conflicting / Unresolved Rows**: 20
-- **Recovered SiteId Count**: 0
+- **Total Conflicting / Unresolved Rows**: 16
+- **Recovered SiteId Count**: 4
 
 ## 2. File-level Integrity & MD5 Checksums
 

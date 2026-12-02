@@ -20,7 +20,7 @@ dist/
 build/
 
 # Large AQI data files
-data/raw/
+data/raw/*.csv
 data/processed/*.csv
 data/fixtures/*.csv
 
