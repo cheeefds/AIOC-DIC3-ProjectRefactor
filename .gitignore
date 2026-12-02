@@ -20,7 +20,7 @@ dist/
 build/
 
 # Large AQI data files
-data/raw/*.csv
+data/raw/AQX_P_488_Resource/*.csv
 data/processed/*.csv
 data/fixtures/*.csv
 
