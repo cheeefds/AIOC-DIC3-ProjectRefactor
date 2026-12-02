@@ -12,13 +12,13 @@ class TestAgentWorkflow(unittest.TestCase):
     def setUp(self):
         self.sample_rows = [
             # Xitun (SiteId 32)
-            {"site_id": 32, "site_name": "西屯", "county": "臺中市", "aqi": 45, "pollutant": "PM2.5", "pm2_5": 12.0, "pm10": 30.0, "so2": 1.5, "o3_8hr": 0.03, "no2": 15.0, "data_creation_date": "2026-03-01 08:00"},
-            {"site_id": 32, "site_name": "西屯", "county": "臺中市", "aqi": 55, "pollutant": "PM2.5", "pm2_5": 16.0, "pm10": 35.0, "so2": 1.6, "o3_8hr": 0.04, "no2": 18.0, "data_creation_date": "2026-03-01 09:00"},
-            {"site_id": 32, "site_name": "西屯", "county": "臺中市", "aqi": 75, "pollutant": "PM2.5", "pm2_5": 25.0, "pm10": 45.0, "so2": 2.0, "o3_8hr": 0.05, "no2": 22.0, "data_creation_date": "2026-03-01 10:00"},
+            {"site_id": 32, "site_name": "西屯", "county": "臺中市", "aqi": 45, "pollutant": "PM2.5", "pm2_5": 12.0, "pm10": 30.0, "so2": 1.5, "o3_8hr": 30.0, "no2": 15.0, "data_creation_date": "2026-03-01 08:00"},
+            {"site_id": 32, "site_name": "西屯", "county": "臺中市", "aqi": 55, "pollutant": "PM2.5", "pm2_5": 16.0, "pm10": 35.0, "so2": 1.6, "o3_8hr": 40.0, "no2": 18.0, "data_creation_date": "2026-03-01 09:00"},
+            {"site_id": 32, "site_name": "西屯", "county": "臺中市", "aqi": 75, "pollutant": "PM2.5", "pm2_5": 25.0, "pm10": 45.0, "so2": 2.0, "o3_8hr": 50.0, "no2": 22.0, "data_creation_date": "2026-03-01 10:00"},
             # Zhongming (SiteId 31)
-            {"site_id": 31, "site_name": "忠明", "county": "臺中市", "aqi": 80, "pollutant": "PM2.5", "pm2_5": 28.0, "pm10": 50.0, "so2": 2.5, "o3_8hr": 0.05, "no2": 25.0, "data_creation_date": "2026-03-01 08:00"},
-            {"site_id": 31, "site_name": "忠明", "county": "臺中市", "aqi": 85, "pollutant": "PM2.5", "pm2_5": 30.0, "pm10": 55.0, "so2": 2.8, "o3_8hr": 0.06, "no2": 26.0, "data_creation_date": "2026-03-01 09:00"},
-            {"site_id": 31, "site_name": "忠明", "county": "臺中市", "aqi": 90, "pollutant": "PM2.5", "pm2_5": 32.0, "pm10": 60.0, "so2": 3.0, "o3_8hr": 0.06, "no2": 28.0, "data_creation_date": "2026-03-01 10:00"},
+            {"site_id": 31, "site_name": "忠明", "county": "臺中市", "aqi": 80, "pollutant": "PM2.5", "pm2_5": 28.0, "pm10": 50.0, "so2": 2.5, "o3_8hr": 50.0, "no2": 25.0, "data_creation_date": "2026-03-01 08:00"},
+            {"site_id": 31, "site_name": "忠明", "county": "臺中市", "aqi": 85, "pollutant": "PM2.5", "pm2_5": 30.0, "pm10": 55.0, "so2": 2.8, "o3_8hr": 60.0, "no2": 26.0, "data_creation_date": "2026-03-01 09:00"},
+            {"site_id": 31, "site_name": "忠明", "county": "臺中市", "aqi": 90, "pollutant": "PM2.5", "pm2_5": 32.0, "pm10": 60.0, "so2": 3.0, "o3_8hr": 60.0, "no2": 28.0, "data_creation_date": "2026-03-01 10:00"},
         ]
         self.retriever = AQIRetriever(records=self.sample_rows)
         # Keep unit tests deterministic and independent of .env network calls
@@ -34,6 +34,31 @@ class TestAgentWorkflow(unittest.TestCase):
         plan_comp = parse_query_plan("比較西屯和忠明測站今天的空氣品質誰比較差？")
         self.assertEqual(plan_comp.intent, "comparison")
         self.assertEqual(len(plan_comp.resolved_stations), 2)
+
+        # More trend phrasings
+        for q in (
+            "宜蘭測站 2026-03-01 08:00 至 2026-03-01 12:00 的 O3 濃度走勢如何？",
+            "苗栗站 2026-03-01 08:00 至 2026-03-01 12:00 的 AQI 是否平穩？",
+            "嘉義測站 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5 增減情況？",
+        ):
+            self.assertEqual(parse_query_plan(q).intent, "trend", q)
+        # A single time point is never a trend
+        self.assertEqual(parse_query_plan("西屯站 2026-03-01 10:00 的 AQI 是否平穩？").intent, "interpretation")
+
+        # County prefix that is also a station name must not become a second station
+        for q, expected in (
+            ("桃園中壢站 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5 趨勢？", ["中壢"]),
+            ("南投埔里站 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5 累積變化？", ["埔里"]),
+            ("屏東恆春站 2026-03-01 10:00 的風速風向及 PM2.5？", ["恆春"]),
+            ("南投縣竹山站 2026-03-01 10:00 的主要空氣污染物？", ["竹山"]),
+        ):
+            plan = parse_query_plan(q)
+            self.assertEqual([s.site_name for s in plan.resolved_stations], expected, q)
+            self.assertNotEqual(plan.intent, "comparison", q)
+        # ...but two stations joined by a connector are still a comparison
+        plan_pair = parse_query_plan("比較桃園與中壢 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5 均值差距？")
+        self.assertEqual(plan_pair.intent, "comparison")
+        self.assertEqual(sorted(s.site_name for s in plan_pair.resolved_stations), ["中壢", "桃園"])
 
         plan_same_day = parse_query_plan("請分析前鎮站 2026-10-25 10:00 到 14:00 的 PM2.5 趨勢？")
         self.assertEqual(plan_same_day.intent, "trend")
@@ -91,9 +116,9 @@ class TestAgentWorkflow(unittest.TestCase):
 
     def test_evidence_guard_ignores_dates_and_times_outside_1_to_12(self):
         rows = [
-            {"site_id": 32, "site_name": "西屯", "county": "臺中市", "aqi": 45, "pollutant": "PM2.5", "pm2_5": 12.0, "pm10": 30.0, "so2": 1.5, "o3_8hr": 0.03, "no2": 15.0, "data_creation_date": "2026-05-15 14:35"},
-            {"site_id": 32, "site_name": "西屯", "county": "臺中市", "aqi": 55, "pollutant": "PM2.5", "pm2_5": 16.0, "pm10": 35.0, "so2": 1.6, "o3_8hr": 0.04, "no2": 18.0, "data_creation_date": "2026-05-15 18:45"},
-            {"site_id": 32, "site_name": "西屯", "county": "臺中市", "aqi": 75, "pollutant": "PM2.5", "pm2_5": 25.0, "pm10": 45.0, "so2": 2.0, "o3_8hr": 0.05, "no2": 22.0, "data_creation_date": "2026-05-15 21:55"},
+            {"site_id": 32, "site_name": "西屯", "county": "臺中市", "aqi": 45, "pollutant": "PM2.5", "pm2_5": 12.0, "pm10": 30.0, "so2": 1.5, "o3_8hr": 30.0, "no2": 15.0, "data_creation_date": "2026-05-15 14:35"},
+            {"site_id": 32, "site_name": "西屯", "county": "臺中市", "aqi": 55, "pollutant": "PM2.5", "pm2_5": 16.0, "pm10": 35.0, "so2": 1.6, "o3_8hr": 40.0, "no2": 18.0, "data_creation_date": "2026-05-15 18:45"},
+            {"site_id": 32, "site_name": "西屯", "county": "臺中市", "aqi": 75, "pollutant": "PM2.5", "pm2_5": 25.0, "pm10": 45.0, "so2": 2.0, "o3_8hr": 50.0, "no2": 22.0, "data_creation_date": "2026-05-15 21:55"},
         ]
         agent = TaiwanAQIEvidenceAgent(AQIRetriever(records=rows))
         resp = agent.answer("請問西屯站 2026-05-15 的 PM2.5 趨勢？")
@@ -107,7 +132,7 @@ class TestAgentWorkflow(unittest.TestCase):
             {
                 "site_id": 32, "site_name": "西屯", "county": "臺中市",
                 "aqi": 45, "pollutant": "PM2.5", "pm2_5": 12.0 + (i % 3),
-                "pm10": 30.0, "so2": 1.5, "o3_8hr": 0.03, "no2": 15.0,
+                "pm10": 30.0, "so2": 1.5, "o3_8hr": 30.0, "no2": 15.0,
                 "data_creation_date": f"2026-05-{13 + i // 24:02d} {i % 24:02d}:00"
             }
             for i in range(30)

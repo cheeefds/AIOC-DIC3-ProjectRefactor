@@ -31,12 +31,13 @@ AQI_BREAKPOINTS = {
         SubIndexBreakpoint(301, 400, 425.0, 504.0),
         SubIndexBreakpoint(401, 500, 505.0, 604.0),
     ],
+    # In ppb, the unit of the MOENV dataset (official table 0.000-0.054 ppm = 0-54 ppb, etc.)
     "o3_8hr": [
-        SubIndexBreakpoint(0, 50, 0.0, 0.054),
-        SubIndexBreakpoint(51, 100, 0.055, 0.070),
-        SubIndexBreakpoint(101, 150, 0.071, 0.085),
-        SubIndexBreakpoint(151, 200, 0.086, 0.105),
-        SubIndexBreakpoint(201, 300, 0.106, 0.200),
+        SubIndexBreakpoint(0, 50, 0.0, 54.0),
+        SubIndexBreakpoint(51, 100, 55.0, 70.0),
+        SubIndexBreakpoint(101, 150, 71.0, 85.0),
+        SubIndexBreakpoint(151, 200, 86.0, 105.0),
+        SubIndexBreakpoint(201, 300, 106.0, 200.0),
     ],
     "so2": [
         SubIndexBreakpoint(0, 50, 0.0, 35.0),

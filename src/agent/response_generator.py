@@ -232,7 +232,7 @@ def format_interpretation_response(
         "### 🔬 逐項污染物量測與副指標驗證",
         f"- **PM2.5**：`{latest.pm2_5 or '缺測'}` μg/m³（副指標：`{verification.sub_indices.get('pm2_5', '無')}`）",
         f"- **PM10**：`{latest.pm10 or '缺測'}` μg/m³（副指標：`{verification.sub_indices.get('pm10', '無')}`）",
-        f"- **O3 (8小時平均)**：`{latest.o3_8hr or '缺測'}` ppm（副指標：`{verification.sub_indices.get('o3_8hr', '無')}`）",
+        f"- **O3 (8小時平均)**：`{latest.o3_8hr or '缺測'}` ppb（副指標：`{verification.sub_indices.get('o3_8hr', '無')}`）",
         f"- **SO2**：`{latest.so2 or '缺測'}` ppb（副指標：`{verification.sub_indices.get('so2', '無')}`）",
         f"- **NO2**：`{latest.no2 or '缺測'}` ppb（副指標：`{verification.sub_indices.get('no2', '無')}`）",
         f"- **風向風速**：風速 `{latest.wind_speed or '無'}` m/s，風向角 `{latest.wind_direction or '無'}`°",

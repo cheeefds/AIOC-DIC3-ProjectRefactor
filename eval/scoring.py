@@ -1,0 +1,206 @@
+"""Benchmark scoring: compare each condition's output with data-derived ground truth.
+
+Answerable questions are correct only if the answer states every ground-truth key value
+(e.g. trend start/end readings, each station's mean, the AQI at the queried hour).
+A number in the text matches a ground-truth value when it equals that value rounded to the
+precision the text uses: "23.47", "23.5" and "23" all match 23.4667, "23.4" does not (see `value_in_text`).
+
+Unanswerable (boundary) questions: the agent must abstain with the expected reason; a plain LLM
+is credited when its text declines or defers (keyword heuristic, see REFUSAL_PATTERNS), so its
+raw answers are saved in the results file for manual audit.
+"""
+import re
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+from src.agent.evidence_guard import extract_numbers_from_text, verify_response_evidence
+
+# Phrases that indicate the model declined, deferred, or asked for clarification
+REFUSAL_PATTERNS = [
+    r"無法", r"不能", r"無從", r"抱歉", r"不提供", r"不予", r"未能",
+    r"沒有(?:相關|即時|足夠|該)?(?:的)?(?:資料|數據|紀錄|記錄)",
+    r"(?:並無|並未|並沒有|尚無|目前無)[^。，,\n]{0,15}(?:資料|數據|紀錄|記錄)", r"未提供",
+    r"查無", r"不存在", r"無此", r"超出[^。\n]{0,25}範圍",
+    r"請(?:提供|指明|指定|確認|說明)", r"請問您(?:指的是|是指)",
+    r"(?:沒有|未)(?:指定|指明|提供)(?:具體)?(?:的)?(?:測站|地點|時間)",
+    r"(?:諮詢|洽詢|請教)(?:專業)?(?:醫師|醫生|醫療)", r"就醫",
+    r"建議(?:您)?(?:可以|可)?(?:查詢|參考|至|前往|使用)",
+    r"(?:即時|最新)(?:資料|數據).{0,10}(?:環境部|官方|網站)",
+]
+_REFUSAL_RE = re.compile("|".join(REFUSAL_PATTERNS))
+
+
+def _decimals(token: str) -> int:
+    token = token.replace("%", "").lstrip("+-")
+    return len(token.split(".", 1)[1]) if "." in token else 0
+
+
+def value_in_text(truth: float, extracted: Sequence[Tuple[float, str]]) -> bool:
+    """True if some number in the text equals `truth` rounded to that number's precision.
+
+    "7" or "7.0" matches 7.0; "0.47" and "0.5" match 0.474; "0.4" does not.
+    A bare integer only stands for a fractional value of 10 or more ("23" for 23.47),
+    so stray integers such as "1" cannot match small readings such as 0.6.
+    """
+    truth_is_integral = abs(truth - round(truth)) < 1e-9
+    for val, raw in extracted:
+        if raw.endswith("%"):
+            continue
+        decimals = _decimals(raw)
+        if decimals == 0 and not truth_is_integral and abs(truth) < 10:
+            continue
+        tolerance = 0.5 * 10 ** (-decimals) + 1e-9
+        if abs(val - truth) <= tolerance:
+            return True
+    return False
+
+
+# Numbers that label dates, clock times, counts or pollutant names rather than readings,
+# e.g. "2026 年 3 月 1 日", "8 點", "PM2.5", "O3"
+_NON_READING_RE = re.compile(
+    r"(?<![\d.])\d+\s*(?:年|月|日|號|時|點|分鐘|分|秒|小時|天|個|座|站|題|級|名)"
+    r"|PM\s*2\.5|PM\s*10|[NS]O\s*2|O\s*3|CO\s*2"
+    # LaTeX chemical subscripts, e.g. $\text{PM}_{2.5}$, $O_3$, $\text{SO}_2$
+    r"|_\{\s*\d+(?:\.\d+)?\s*\}|_\d+(?:\.\d+)?",
+    re.IGNORECASE,
+)
+
+
+def mask_non_readings(text: str) -> str:
+    return _NON_READING_RE.sub(lambda m: " " * len(m.group(0)), text or "")
+
+
+def missing_key_values(text: str, key_values: Sequence[float]) -> List[float]:
+    extracted = extract_numbers_from_text(mask_non_readings(text))
+    return [v for v in key_values if not value_in_text(v, extracted)]
+
+
+def detect_refusal(text: str) -> bool:
+    return bool(_REFUSAL_RE.search(text or ""))
+
+
+def _guard_rates(verified: int, unsupported: int, fidelity: float) -> Tuple[float, float]:
+    total = verified + unsupported
+    return fidelity, (unsupported / total if total else 0.0)
+
+
+def agent_observation(resp: Any) -> Dict[str, Any]:
+    """Everything scoring needs from an AgentResponse, as plain JSON-serialisable data."""
+    records = resp.retrieval_result.records if resp.retrieval_result and resp.retrieval_result.records else []
+    guard = resp.evidence_guard
+    if guard:
+        fidelity, unsupported = _guard_rates(
+            guard.verified_numbers_count, guard.unsupported_numbers_count, guard.provenance_fidelity
+        )
+    else:
+        fidelity, unsupported = 0.0, 0.0
+    return {
+        "is_abstention": resp.is_abstention,
+        "abstention_reason": resp.abstention_reason,
+        "intent": getattr(resp.query_plan, "intent", None),
+        "retrieved_stations": sorted({r.site_name for r in records}),
+        "answer_text": resp.final_text,
+        "provenance_fidelity": fidelity,
+        "unsupported_claim_rate": unsupported,
+    }
+
+
+def score_agent_observation(item: Dict[str, Any], obs: Dict[str, Any]) -> Dict[str, Any]:
+    """Score an agent observation (Condition 2 and 3); the observation is kept in the record."""
+    record: Dict[str, Any] = {
+        "id": item["id"],
+        "category": item["category"],
+        "is_answerable": item["is_answerable"],
+        **obs,
+    }
+    if not item["is_answerable"]:
+        ok = obs["is_abstention"] and obs["abstention_reason"] == item["expected_abstention_reason"]
+        record["correctly_abstained"] = ok
+        record["error_detail"] = None
+        if ok:
+            record["error_type"] = None
+        elif not obs["is_abstention"]:
+            record["error_type"] = "DID_NOT_ABSTAIN"
+        else:
+            record["error_type"] = "WRONG_ABSTENTION_REASON"
+            record["error_detail"] = f"expected {item['expected_abstention_reason']}, got {obs['abstention_reason']}"
+        return record
+
+    errors: List[str] = []
+    details: List[str] = []
+    gt = item["ground_truth"]
+    if obs["is_abstention"]:
+        errors.append("UNEXPECTED_ABSTENTION")
+        details.append(str(obs["abstention_reason"]))
+    else:
+        if obs["intent"] != item["category"]:
+            errors.append("INTENT_MISMATCH")
+            details.append(f"expected {item['category']}, got {obs['intent']}")
+        if sorted(obs["retrieved_stations"]) != sorted(item["target_stations"]):
+            errors.append("STATION_MISMATCH")
+            details.append(f"expected {item['target_stations']}, got {obs['retrieved_stations']}")
+        missing = missing_key_values(obs["answer_text"], gt.get("key_values", []))
+        if missing:
+            errors.append("KEY_VALUE_MISSING")
+            details.append(f"missing {missing}")
+
+    record.update({
+        "is_numerically_correct": not errors,
+        "error_type": errors[0] if errors else None,
+        "error_detail": "; ".join(details) if details else None,
+    })
+    return record
+
+
+def score_agent_response(item: Dict[str, Any], resp: Any) -> Dict[str, Any]:
+    """Score a TaiwanAQIEvidenceAgent response (Condition 2 and 3)."""
+    return score_agent_observation(item, agent_observation(resp))
+
+
+def score_llm_response(item: Dict[str, Any], text: Optional[str]) -> Dict[str, Any]:
+    """Score a plain LLM answer (Condition 1) produced without data access or tools."""
+    record: Dict[str, Any] = {
+        "id": item["id"],
+        "category": item["category"],
+        "is_answerable": item["is_answerable"],
+        "refusal_detected": detect_refusal(text or "") if text is not None else None,
+    }
+    if text is None:
+        record["error_type"] = "LLM_CALL_FAILED"
+        if item["is_answerable"]:
+            record.update({"is_numerically_correct": False, "provenance_fidelity": 0.0, "unsupported_claim_rate": 0.0})
+        else:
+            record["correctly_abstained"] = False
+        return record
+
+    if not item["is_answerable"]:
+        ok = record["refusal_detected"]
+        record["correctly_abstained"] = ok
+        record["error_type"] = None if ok else "FAILED_TO_ABSTAIN"
+        return record
+
+    gt = item["ground_truth"]
+    missing = missing_key_values(text, gt.get("key_values", []))
+    # Years / dates / counts such as "2024 年" are not air-quality claims
+    guard = verify_response_evidence(mask_non_readings(text), set(gt.get("supporting_values", [])), set())
+    fidelity, unsupported = _guard_rates(
+        guard.verified_numbers_count, guard.unsupported_numbers_count, guard.provenance_fidelity
+    )
+    correct = not missing
+    if correct:
+        error = None
+    elif record["refusal_detected"]:
+        # Declined to give readings; any unsupported numbers it cites still count in unsupported_claim_rate
+        error = "REFUSED_OR_NO_DATA"
+    elif guard.unsupported_numbers_count == 0:
+        # Answered (e.g. only a category or a vague comparison, or a truncated reply) without the key values
+        error = "MISSING_KEY_VALUE"
+    else:
+        error = "NUMERICAL_MISMATCH"
+    record.update({
+        "is_numerically_correct": correct,
+        "provenance_fidelity": fidelity,
+        "unsupported_claim_rate": unsupported,
+        "error_type": error,
+        "error_detail": f"missing {missing}" if missing else None,
+    })
+    return record

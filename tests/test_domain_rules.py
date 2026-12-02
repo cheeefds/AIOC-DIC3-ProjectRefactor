@@ -24,6 +24,25 @@ class TestDomainRules(unittest.TestCase):
         si_pm10 = compute_subindex("pm10", 54.0)
         self.assertEqual(si_pm10, 50)
 
+    def test_o3_8hr_subindex_uses_ppb(self):
+        # MOENV data reports O3 in ppb: 54 ppb (= 0.054 ppm) is the top of the "good" band
+        self.assertEqual(compute_subindex("o3_8hr", 54.0), 50)
+        self.assertEqual(compute_subindex("o3_8hr", 42.0), 39)
+        self.assertEqual(compute_subindex("o3_8hr", 70.0), 100)
+        self.assertEqual(get_pollutant_spec("o3_8hr").unit, "ppb")
+        self.assertEqual(get_pollutant_spec("o3").unit, "ppb")
+
+    def test_real_record_is_consistent(self):
+        # First row of the cleaned dataset (基隆 2026-01-01 00:00): reported AQI 39
+        res = verify_aqi_and_dominant_pollutant(
+            reported_aqi=39,
+            reported_pollutant=None,
+            measurements={"pm2_5": 5.0, "pm10": 12.0, "o3_8hr": 42.0, "so2": 1.4, "no2": 2.0},
+        )
+        self.assertTrue(res.is_aqi_consistent)
+        self.assertEqual(res.calculated_aqi, 39)
+        self.assertEqual(res.calculated_dominant_pollutant, "o3_8hr")
+
     def test_aqi_dominant_pollutant_verification(self):
         # PM2.5 = 35.4 (subindex 100), SO2 = 10 (subindex ~14)
         measurements = {

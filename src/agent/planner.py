@@ -94,6 +94,27 @@ def extract_time_window(text: str) -> Tuple[Optional[str], Optional[str]]:
 
     return None, None
 
+def _is_county_prefix(name: str, text: str, other_names: List[str]) -> bool:
+    """True if every mention of `name` directly precedes another station name.
+
+    Some station names are also county/city names (桃園, 南投, 屏東...). In "桃園中壢站" or
+    "南投埔里站" the first name is only the county qualifier of the station that follows it.
+    """
+    norm_text = text.replace("台", "臺")
+    norm_name = name.replace("台", "臺")
+    norm_others = [o.replace("台", "臺") for o in other_names if o != name]
+    positions = [m.start() for m in re.finditer(re.escape(norm_name), norm_text)]
+    if not positions or not norm_others:
+        return False
+    for pos in positions:
+        rest = norm_text[pos + len(norm_name):]
+        if rest.startswith(("縣", "市")):
+            rest = rest[1:]
+        if not any(rest.startswith(o) for o in norm_others):
+            return False
+    return True
+
+
 def extract_locations(text: str) -> List[str]:
     """Extract potential station names and place names from text."""
     found: List[str] = []
@@ -104,6 +125,8 @@ def extract_locations(text: str) -> List[str]:
         if name_zh in text or name_norm in text:
             if name_zh not in found:
                 found.append(name_zh)
+    # Drop county qualifiers such as 南投 in "南投埔里站"
+    found = [n for n in found if not _is_county_prefix(n, text, found)]
 
     # Check for comparison markers e.g. "A vs B", "A 和 B", "A 與 B"
     vs_match = re.search(r"([\u4e00-\u9fa5]{2,6})\s*(?:vs|和|與|跟|比較)\s*([\u4e00-\u9fa5]{2,6})", text, re.IGNORECASE)
@@ -174,7 +197,13 @@ def parse_query_plan(query_text: str) -> QueryPlan:
 
     # Determine intent
     is_comparison = len(resolved) >= 2 or any(k in query_text for k in ["比較", "誰比較", "排序", "排名", "vs", "較差", "較高"])
-    is_trend = any(k in query_text for k in ["趨勢", "變化", "上升", "下降", "增加", "減少", "走向", "演變"])
+    is_trend = any(k in query_text for k in [
+        "趨勢", "變化", "上升", "下降", "增加", "減少", "走向", "演變",
+        "走勢", "平穩", "增減", "升降", "起伏", "波動",
+    ])
+    # A trend needs a time range; a single time point is an interpretation query
+    if is_trend and t_start is not None and t_start == t_end:
+        is_trend = False
     baseline_req = "基準" in query_text or "持續性" in query_text or "persistence" in query_text.lower()
 
     if is_comparison:

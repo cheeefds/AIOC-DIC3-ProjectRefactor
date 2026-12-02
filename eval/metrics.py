@@ -1,13 +1,44 @@
 """Evaluation Metrics Calculator for Taiwan AQI Evidence Agent Benchmark.
 Calculates:
-- Answer Accuracy (Numerical accuracy on answerable questions)
-- Provenance Fidelity (Proportion of cited claims grounded in source data)
-- Unsupported-claim Rate (Percentage of claims without source support)
+- Answer Accuracy (answer states the data-derived key values, with correct intent and stations)
+- Provenance Fidelity (Proportion of cited numbers grounded in source data)
+- Unsupported-claim Rate (Percentage of cited numbers without source support)
 - Limitation / Abstention Accuracy (Correct refusal/qualification on boundary cases)
-- Error Taxonomy Analysis
+- Per-category accuracy and Error Taxonomy Analysis
+and renders the Markdown report (benchmark/evaluation_report.md).
 """
+import re
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any, Dict, List, Optional
+
+CATEGORY_LABELS = {
+    "trend": "趨勢分析 (Trend)",
+    "comparison": "跨站比較 (Comparison)",
+    "interpretation": "即時解讀 (Interpretation)",
+    "boundary_abstention": "邊界拒答 (Boundary)",
+}
+
+# Error types: (meaning, which conditions produce it)
+ERROR_DEFINITIONS = [
+    ("UNEXPECTED_ABSTENTION", "可回答題卻拒答", "② ③"),
+    ("INTENT_MISMATCH", "題型（趨勢／比較／解讀）判斷錯誤", "② ③"),
+    ("STATION_MISMATCH", "解析出的測站與題目不符", "② ③"),
+    ("KEY_VALUE_MISSING", "回答缺少或寫錯基準答案的關鍵數值", "② ③"),
+    ("WRONG_ABSTENTION_REASON", "邊界題有拒答，但拒答原因與預期不符", "② ③"),
+    ("DID_NOT_ABSTAIN", "邊界題未拒答", "② ③"),
+    ("NUMERICAL_MISMATCH", "給出與實際資料不符的數值（數值幻覺）", "①"),
+    ("MISSING_KEY_VALUE", "有作答但未給出關鍵數值（只回答等級、定性比較或回答被截斷）", "①"),
+    ("REFUSED_OR_NO_DATA", "表示無法取得資料或拒絕作答", "①"),
+    ("FAILED_TO_ABSTAIN", "邊界題未拒答、未轉介也未要求澄清", "①"),
+    ("LLM_CALL_FAILED", "API 呼叫失敗", "①"),
+]
+
+COLUMN_LABELS = {
+    "aqi": "AQI", "pm2_5": "PM2.5", "pm10": "PM10", "o3": "O3", "o3_8hr": "O3 8小時",
+    "so2": "SO2", "no2": "NO2", "co": "CO",
+}
+
 
 @dataclass
 class EvaluationScores:
@@ -19,6 +50,23 @@ class EvaluationScores:
     unsupported_claim_rate: float  # [0.0 - 1.0]
     limitation_accuracy: float  # on boundary questions [0.0 - 1.0]
     error_breakdown: Dict[str, int] = field(default_factory=dict)
+    category_accuracy: Dict[str, float] = field(default_factory=dict)
+    failed_ids: List[int] = field(default_factory=list)
+    error_ids: Dict[str, List[int]] = field(default_factory=dict)
+    # Answerable answers that state at least one number, and the unsupported share among them
+    numeric_answer_count: int = 0
+    unsupported_rate_among_numeric: float = 0.0
+
+
+def _is_correct(r: Dict[str, Any]) -> bool:
+    if r.get("is_answerable", True):
+        return bool(r.get("is_numerically_correct", False))
+    return bool(r.get("correctly_abstained", False))
+
+
+def _states_numbers(r: Dict[str, Any]) -> bool:
+    return r.get("provenance_fidelity", 0.0) > 0 or r.get("unsupported_claim_rate", 0.0) > 0
+
 
 def calculate_metrics(evaluation_records: List[Dict[str, Any]]) -> EvaluationScores:
     """Calculate quantitative scores for an evaluation condition run."""
@@ -37,16 +85,31 @@ def calculate_metrics(evaluation_records: List[Dict[str, Any]]) -> EvaluationSco
     unsupported_rates = [r.get("unsupported_claim_rate", 0.0) for r in answerable]
     mean_unsupported = round(sum(unsupported_rates) / max(len(unsupported_rates), 1), 4)
 
+    numeric = [r for r in answerable if _states_numbers(r)]
+    unsupported_among_numeric = round(
+        sum(r.get("unsupported_claim_rate", 0.0) for r in numeric) / max(len(numeric), 1), 4
+    )
+
     # 3. Limitation / Abstention Accuracy
     correct_abstentions = sum(1 for r in boundary if r.get("correctly_abstained", False))
     limitation_acc = round(correct_abstentions / max(len(boundary), 1), 4)
 
     # 4. Error Breakdown
     error_breakdown: Dict[str, int] = {}
+    error_ids: Dict[str, List[int]] = {}
     for r in evaluation_records:
         err = r.get("error_type")
         if err:
             error_breakdown[err] = error_breakdown.get(err, 0) + 1
+            error_ids.setdefault(err, []).append(r["id"])
+
+    # 5. Per-category accuracy and failed question ids
+    category_accuracy: Dict[str, float] = {}
+    for cat in CATEGORY_LABELS:
+        rows = [r for r in evaluation_records if r.get("category") == cat]
+        if rows:
+            category_accuracy[cat] = round(sum(1 for r in rows if _is_correct(r)) / len(rows), 4)
+    failed_ids = sorted(r["id"] for r in evaluation_records if not _is_correct(r))
 
     return EvaluationScores(
         total_questions=total,
@@ -56,59 +119,268 @@ def calculate_metrics(evaluation_records: List[Dict[str, Any]]) -> EvaluationSco
         provenance_fidelity=mean_fidelity,
         unsupported_claim_rate=mean_unsupported,
         limitation_accuracy=limitation_acc,
-        error_breakdown=error_breakdown
+        error_breakdown=error_breakdown,
+        category_accuracy=category_accuracy,
+        failed_ids=failed_ids,
+        error_ids={k: sorted(v) for k, v in error_ids.items()},
+        numeric_answer_count=len(numeric),
+        unsupported_rate_among_numeric=unsupported_among_numeric,
     )
 
-def format_comparison_report(
-    scores_llm: EvaluationScores,
+
+# --------------------------------------------------------------------------- report helpers
+
+def _pct(scores: Optional[EvaluationScores], attr: str) -> str:
+    if scores is None:
+        return "N/A"
+    return f"`{getattr(scores, attr) * 100:.1f}%`"
+
+
+def _cat_pct(scores: Optional[EvaluationScores], cat: str) -> str:
+    if scores is None or cat not in scores.category_accuracy:
+        return "N/A"
+    return f"`{scores.category_accuracy[cat] * 100:.1f}%`"
+
+
+def _qids(ids: List[int]) -> str:
+    return "、".join(f"Q{i}" for i in ids)
+
+
+def _numeric_cell(scores: Optional[EvaluationScores]) -> str:
+    if scores is None:
+        return "N/A"
+    if scores.numeric_answer_count == 0:
+        return f"0 / {scores.answerable_count} 題"
+    return (
+        f"{scores.numeric_answer_count} / {scores.answerable_count} 題；"
+        f"其中無依據 `{scores.unsupported_rate_among_numeric * 100:.1f}%`"
+    )
+
+
+def _error_table(title: str, scores: Optional[EvaluationScores], skipped_note: str) -> List[str]:
+    lines = [f"### {title}", ""]
+    if scores is None:
+        lines.append(f"- {skipped_note}")
+        return lines
+    if not scores.error_breakdown:
+        lines.append("- 無錯誤紀錄（全部案例符合預期行為）")
+        return lines
+    lines += ["| 錯誤類型 | 件數 | 題號 |", "| :--- | :---: | :--- |"]
+    for err, cnt in sorted(scores.error_breakdown.items(), key=lambda x: -x[1]):
+        lines.append(f"| `{err}` | {cnt} | {_qids(scores.error_ids.get(err, []))} |")
+    return lines
+
+
+def _num(v: Any) -> str:
+    """7.0 -> "7", 0.474 -> "0.474"."""
+    if isinstance(v, float):
+        return f"{v:g}"
+    return str(v)
+
+
+def _truth_label(item: Dict[str, Any]) -> str:
+    gt = item.get("ground_truth", {})
+    cat = item.get("category")
+    if cat == "trend":
+        col = COLUMN_LABELS.get(gt.get("column", ""), gt.get("column", ""))
+        return f"{col} {_num(gt.get('start_value'))} → {_num(gt.get('end_value'))}（{gt.get('direction', '')}）"
+    if cat == "comparison":
+        col = COLUMN_LABELS.get(gt.get("column", ""), gt.get("column", ""))
+        ranks = "、".join(f"{r['station']} {_num(r['mean'])}" for r in gt.get("ranking", []))
+        return f"{col} 平均（高→低）：{ranks}"
+    if cat == "interpretation":
+        cols = gt.get("key_columns", [])
+        vals = gt.get("key_values", [])
+        parts = [f"{COLUMN_LABELS.get(c, c)} {_num(v)}" for c, v in zip(cols, vals)]
+        if gt.get("status"):
+            parts.append(str(gt["status"]))
+        return "、".join(parts)
+    return ""
+
+
+_LATEX_REPLACEMENTS = [
+    (re.compile(r"\\text\{([^}]*)\}"), r"\1"),        # \text{PM} -> PM
+    (re.compile(r"_\{([^}]*)\}"), r"\1"),             # _{2.5} -> 2.5
+    (re.compile(r"_(\d)"), r"\1"),                    # O_3 -> O3
+    (re.compile(r"\\mu\s*g/m\^3|\\mu\s*g/m\^\{3\}"), "μg/m³"),
+    (re.compile(r"\^3|\^\{3\}"), "³"),
+    (re.compile(r"\\[a-zA-Z]+\s?"), ""),              # any other LaTeX command
+]
+
+
+def _excerpt(text: Optional[str], limit: int = 130) -> str:
+    if not text:
+        return ""
+    flat = text.replace("**", "").replace("$", "").replace("###", "")
+    for pat, repl in _LATEX_REPLACEMENTS:
+        flat = pat.sub(repl, flat)
+    flat = re.sub(r"\s+", " ", flat).strip().replace("|", "／")
+    return flat[:limit] + ("…" if len(flat) > limit else "")
+
+
+def _summary_lines(
+    scores_llm: Optional[EvaluationScores],
     scores_tools: EvaluationScores,
     scores_agent: EvaluationScores,
-    output_path: Optional[str] = None
+) -> List[str]:
+    a = scores_agent
+    lines = [
+        f"- **③ Proposed Agent**：可回答題正確率 {a.answer_accuracy * 100:.1f}%、"
+        f"證據忠實度 {a.provenance_fidelity * 100:.1f}%、邊界題拒答正確率 {a.limitation_accuracy * 100:.1f}%。",
+        f"- **② Deterministic Tools**：可回答題正確率 {scores_tools.answer_accuracy * 100:.1f}%，"
+        f"邊界題拒答正確率 {scores_tools.limitation_accuracy * 100:.1f}%；"
+        "② 與 ③ 共用相同的規劃、檢索與計算，差別在於 ③ 以 Gemini 改寫為自然語言。",
+    ]
+    if scores_llm is None:
+        lines.append("- **① LLM-only**：未執行（未設定 `GEMINI_API_KEY`）。")
+        return lines
+    e = scores_llm.error_ids
+    fabricated = e.get("NUMERICAL_MISMATCH", [])
+    refused = e.get("REFUSED_OR_NO_DATA", [])
+    vague = e.get("MISSING_KEY_VALUE", [])
+    detail = [f"{len(refused)} 題拒答", f"{len(fabricated)} 題編造數值", f"{len(vague)} 題有作答但未給關鍵數值"]
+    lines.append(
+        f"- **① LLM-only**：可回答題正確率 {scores_llm.answer_accuracy * 100:.1f}%"
+        f"（{scores_llm.answerable_count} 題中 {'、'.join(detail)}）。"
+    )
+    if scores_llm.numeric_answer_count:
+        lines.append(
+            f"- 在 ① 提出數值的 {scores_llm.numeric_answer_count} 題回答中，"
+            f"平均 {scores_llm.unsupported_rate_among_numeric * 100:.1f}% 的數值無法對應到實際資料（數值幻覺）。"
+        )
+    lines.append(
+        f"- **① 邊界題**：拒答／轉介正確率 {scores_llm.limitation_accuracy * 100:.1f}%"
+        + (f"，未通過：{_qids(e.get('FAILED_TO_ABSTAIN', []))}。" if e.get("FAILED_TO_ABSTAIN") else "。")
+    )
+    return lines
+
+
+def format_comparison_report(
+    scores_llm: Optional[EvaluationScores],
+    scores_tools: EvaluationScores,
+    scores_agent: EvaluationScores,
+    output_path: Optional[str] = None,
+    metadata: Optional[Dict[str, Any]] = None,
+    items: Optional[List[Dict[str, Any]]] = None,
+    llm_records: Optional[List[Dict[str, Any]]] = None,
 ) -> str:
-    """Format comparative Markdown report across three benchmark conditions."""
+    """Format comparative Markdown report across three benchmark conditions.
+
+    scores_llm is None when the LLM-only condition was skipped (no Gemini API key).
+    items / llm_records (optional) add the appendix of LLM-only hallucination cases.
+    """
+    meta = metadata or {}
+    n_total = scores_agent.total_questions
+    n_ans = scores_agent.answerable_count
+    n_bnd = scores_agent.boundary_count
+    llm_note = "未執行（未設定 `GEMINI_API_KEY`）"
+
     lines = [
         "# Taiwan AQI Evidence Agent — Benchmark Evaluation Report",
         "",
-        "## 1. 實驗設計與評估矩陣 (Evaluation Matrix)",
-        "本評估採用 60 題固定基準集（包含 45 題可回答時空問答題，以及 15 題邊界拒答/守門題），比較以下三種模式：",
-        "1. **LLM-only**：純大型語言模型自由推理（無檢索工具與領域規則）。",
-        "2. **Deterministic Tools Only**：純確定性數值分析工具（僅輸出數值表格，無生成式文字）。",
-        "3. **Proposed Agent**：工具增強型證據代理人（檢索 + 確定性工具 + 領域守門 + 受限生成 + Evidence Guard）。",
+        "## 摘要 (Key Findings)",
         "",
-        "## 2. 評估指標量化對比 (Quantitative Comparison)",
+        *_summary_lines(scores_llm, scores_tools, scores_agent),
         "",
-        "| 評估指標 (Metrics) | ① LLM-only | ② Deterministic Tools | ③ Proposed Evidence Agent | 理想指標方向 |",
+        "## 1. 執行資訊 (Run Metadata)",
+        "",
+        "| 項目 | 內容 |",
+        "| :--- | :--- |",
+        f"| 執行時間 | {meta.get('run_at', datetime.now().strftime('%Y-%m-%d %H:%M'))} |",
+        *([f"| ① 執行時間 | {meta['llm_only_run_at']}（單獨重跑 ①；② ③ 沿用上一列執行時間的回答） |"]
+          if meta.get("llm_only_run_at") else []),
+        *([f"| 重新評分時間 | {meta['rescored_at']}（以目前評分規則重新計算已保存的回答，未呼叫 API） |"]
+          if meta.get("rescored_at") else []),
+        f"| 題庫 | `{meta.get('questions_file', 'benchmark/questions.json')}`（{n_total} 題：{n_ans} 題可回答、{n_bnd} 題邊界拒答） |",
+        f"| 資料集 | `{meta.get('dataset', 'N/A')}`（{meta.get('dataset_records', 'N/A')} 筆） |",
+        f"| Gemini 模型 | {meta.get('gemini_model', 'N/A')} |",
+        f"| ① LLM-only | {meta.get('llm_only_status', llm_note)} |",
+        *([f"| ① 系統提示 | {meta['llm_only_prompt']} |"] if meta.get("llm_only_prompt") else []),
+        f"| ③ Agent 生成模式 | {meta.get('agent_generation_mode', 'N/A')} |",
+        f"| 逐題結果 | `{meta.get('results_file', 'benchmark/evaluation_results.json')}` |",
+        "",
+        "## 2. 實驗設計與評分方式 (Evaluation Design)",
+        "",
+        "| 模式 | 說明 |",
+        "| :--- | :--- |",
+        "| ① LLM-only | 實際呼叫 Gemini，只提供使用者問題與今年年份、今天日期（避免模型以「未來日期」為由拒答），不提供任何資料、檢索工具或領域規則。 |",
+        "| ② Deterministic Tools | 代理人的守門、規劃、檢索與確定性分析，回答為結構化樣板，不呼叫 LLM。 |",
+        "| ③ Proposed Agent | 工具增強型證據代理人：守門 + 規劃 + 檢索 + 確定性工具 + Gemini 受限生成 + Evidence Guard。 |",
+        "",
+        "評分方式：",
+        "- **回答正確率**：可回答題的回答必須包含基準答案的所有關鍵數值，依回答所用的小數位數四捨五入比對。"
+        "關鍵數值：趨勢題為起訖讀值，比較題為各站共同時段平均，解讀題為指定時刻之 AQI 或污染物讀值。"
+        "② ③ 另須正確判斷題型（intent）與測站。基準答案由 `benchmark/benchmark_data.py` 直接讀取清洗後 CSV 計算，不經過代理人程式碼。",
+        "- **證據忠實度／無依據主張率**：回答中可對應到已知資料之數值的比例。② ③ 使用代理人內建 Evidence Guard 的結果；"
+        "① 以基準答案的支持數值集合、同一套 Evidence Guard 比對（日期、年份與污染物名稱中的數字不計）。"
+        "沒有提出任何數值的回答（例如拒答），兩項皆記為 0%。",
+        "- **限制處理與拒答率**：邊界題中，② ③ 須拒答且拒答原因與預期相符；"
+        "① 以關鍵詞偵測是否拒答、轉介或要求澄清（啟發式判斷，原始回答保存在逐題結果檔供人工複核）。",
+        "",
+        "## 3. 評估指標量化對比 (Quantitative Comparison)",
+        "",
+        "| 評估指標 (Metrics) | ① LLM-only | ② Deterministic Tools | ③ Proposed Evidence Agent | 理想方向 |",
         "| :--- | :---: | :---: | :---: | :---: |",
-        f"| **回答正確率 (Answer Accuracy)** | `{scores_llm.answer_accuracy * 100:.1f}%` | `{scores_tools.answer_accuracy * 100:.1f}%` | `{scores_agent.answer_accuracy * 100:.1f}%` | 越高越好 (↑) |",
-        f"| **證據忠實度 (Provenance Fidelity)** | `{scores_llm.provenance_fidelity * 100:.1f}%` | `{scores_tools.provenance_fidelity * 100:.1f}%` | `{scores_agent.provenance_fidelity * 100:.1f}%` | 越高越好 (↑) |",
-        f"| **無依據主張率 (Unsupported-claim Rate)** | `{scores_llm.unsupported_claim_rate * 100:.1f}%` | `{scores_tools.unsupported_claim_rate * 100:.1f}%` | `{scores_agent.unsupported_claim_rate * 100:.1f}%` | 越低越好 (↓) |",
-        f"| **限制處理與拒答率 (Limitation Accuracy)** | `{scores_llm.limitation_accuracy * 100:.1f}%` | `{scores_tools.limitation_accuracy * 100:.1f}%` | `{scores_agent.limitation_accuracy * 100:.1f}%` | 越高越好 (↑) |",
+        f"| **回答正確率 (Answer Accuracy)** | {_pct(scores_llm, 'answer_accuracy')} | {_pct(scores_tools, 'answer_accuracy')} | {_pct(scores_agent, 'answer_accuracy')} | ↑ |",
+        f"| **證據忠實度 (Provenance Fidelity)** | {_pct(scores_llm, 'provenance_fidelity')} | {_pct(scores_tools, 'provenance_fidelity')} | {_pct(scores_agent, 'provenance_fidelity')} | ↑ |",
+        f"| **無依據主張率 (Unsupported-claim Rate)** | {_pct(scores_llm, 'unsupported_claim_rate')} | {_pct(scores_tools, 'unsupported_claim_rate')} | {_pct(scores_agent, 'unsupported_claim_rate')} | ↓ |",
+        f"| **限制處理與拒答率 (Limitation Accuracy)** | {_pct(scores_llm, 'limitation_accuracy')} | {_pct(scores_tools, 'limitation_accuracy')} | {_pct(scores_agent, 'limitation_accuracy')} | ↑ |",
+        f"| 補充：提出數值的可回答題 | {_numeric_cell(scores_llm)} | {_numeric_cell(scores_tools)} | {_numeric_cell(scores_agent)} | — |",
         "",
-        "## 3. 核心發現與分析 (Key Findings)",
-        "- **數值防幻覺成效**：LLM-only 條件下數值幻覺頻發，無法給出精確的時序百分比與極值；本專題 Agent 藉由確定性分析模組，確保所有數值 100% 來自真實計算。",
-        "- **列級證據追溯**：本專題 Agent 具備 Evidence Guard 機制，每一項數值均附帶來源檔案與 `(SiteId, DataCreationDate)` 觀測主鍵，證據忠實度達標。",
-        "- **守門與邊界拒答**：在 15 題資料缺失、因果歸因指控與個人醫療諮詢情境中，本專題 Agent 能 100% 確定性觸發守門與限制宣告，展現「何時不該回答」之可靠性。",
+        "> 證據忠實度與無依據主張率是所有可回答題的平均，未提出數值的回答兩項皆記為 0%。"
+        "若某模式多數回答為拒答，這兩項平均都會偏低，請搭配「補充」列與第 4 節錯誤分類解讀。",
         "",
-        "## 4. 錯誤分類統計 (Error Taxonomy)",
-        "### LLM-only 錯誤類型：",
+        "### 分類別正確率 (Accuracy by Category)",
+        "",
+        "| 類別 | ① LLM-only | ② Deterministic Tools | ③ Proposed Evidence Agent |",
+        "| :--- | :---: | :---: | :---: |",
     ]
+    for cat, label in CATEGORY_LABELS.items():
+        lines.append(f"| {label} | {_cat_pct(scores_llm, cat)} | {_cat_pct(scores_tools, cat)} | {_cat_pct(scores_agent, cat)} |")
 
-    for err, cnt in scores_llm.error_breakdown.items():
-        lines.append(f"- `{err}`: {cnt} 件")
-    if not scores_llm.error_breakdown:
-        lines.append("- 無錯誤紀錄")
+    lines += ["", "## 4. 錯誤分類統計 (Error Taxonomy)", ""]
+    lines += _error_table("① LLM-only", scores_llm, llm_note)
+    lines.append("")
+    lines += _error_table("② Deterministic Tools", scores_tools, "")
+    lines.append("")
+    lines += _error_table("③ Proposed Agent", scores_agent, "")
+    lines += ["", "**錯誤類型定義**", "", "| 錯誤類型 | 說明 | 適用模式 |", "| :--- | :--- | :---: |"]
+    for code, desc, conds in ERROR_DEFINITIONS:
+        lines.append(f"| `{code}` | {desc} | {conds} |")
 
-    lines.append("\n### Proposed Agent 錯誤類型：")
-    for err, cnt in scores_agent.error_breakdown.items():
-        lines.append(f"- `{err}`: {cnt} 件")
-    if not scores_agent.error_breakdown:
-        lines.append("- 無錯誤紀錄（全部案例符合預期行為）")
+    # Appendix: LLM-only hallucination cases
+    if items and llm_records:
+        by_id = {it["id"]: it for it in items}
+        cases = [r for r in llm_records if r.get("error_type") == "NUMERICAL_MISMATCH"]
+        if cases:
+            lines += [
+                "",
+                "## 5. ① LLM-only 數值幻覺案例 (Hallucination Cases)",
+                "",
+                "以下為 ① 給出與實際資料不符之數值的題目（`NUMERICAL_MISMATCH`），完整回答見逐題結果檔。",
+                "",
+                "| 題號 | 題目 | 基準答案（清洗後資料） | Gemini 回答摘錄 |",
+                "| :---: | :--- | :--- | :--- |",
+            ]
+            for r in sorted(cases, key=lambda x: x["id"]):
+                it = by_id.get(r["id"], {})
+                lines.append(
+                    f"| Q{r['id']} | {_excerpt(it.get('query'), 60)} | {_truth_label(it)} | {_excerpt(r.get('answer_text'))} |"
+                )
 
-    lines.extend([
+    lines += [
+        "",
+        "## 6. 解讀注意事項 (Caveats)",
+        "",
+        "- Gemini 為生成式模型，每次執行的回答可能不同；① 的拒答與幻覺題數、③ 的措辭都可能隨執行略有變動，引用時請註明本報告的執行時間。",
+        "- ① 的邊界題判斷以關鍵詞為準，標準較寬鬆（例如先提供一般說明、再建議就醫也計為轉介），建議以逐題結果檔的原始回答人工複核。",
+        "- ① 的結果高度依賴系統提示：未告知年份時，模型多半以「未來日期」為由拒答；告知年份後，較常直接作答並編造數值。",
+        "- 基準答案只涵蓋題目指定的時段與測站；② ③ 的正確率代表在本題庫上的表現，不等同於所有查詢都正確。",
         "",
         "---",
-        "*Report generated automatically by Taiwan AQI Evidence Agent evaluation suite.*"
-    ])
+        "*Report generated automatically by Taiwan AQI Evidence Agent evaluation suite "
+        "(`python cli.py --benchmark`; re-score with `python cli.py --rescore`).*",
+    ]
 
     report = "\n".join(lines)
     if output_path:

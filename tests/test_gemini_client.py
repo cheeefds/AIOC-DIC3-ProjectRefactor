@@ -3,7 +3,56 @@ import os
 import tempfile
 import unittest
 
-from src.agent.gemini_client import GeminiClient, load_dotenv
+from src.agent.gemini_client import GeminiClient, RateLimiter, load_dotenv, parse_retry_delay
+
+
+class FakeClock:
+    def __init__(self):
+        self.now = 0.0
+        self.sleeps = []
+
+    def time(self):
+        return self.now
+
+    def sleep(self, seconds):
+        self.sleeps.append(seconds)
+        self.now += seconds
+
+
+class TestRateLimiter(unittest.TestCase):
+
+    def test_rpm_blocks_until_window_frees(self):
+        clock = FakeClock()
+        limiter = RateLimiter(rpm=15, tpm=0, time_fn=clock.time, sleep_fn=clock.sleep)
+        for _ in range(15):
+            limiter.acquire(100)
+        self.assertEqual(clock.sleeps, [])
+        limiter.acquire(100)  # 16th request must wait for the first to expire
+        self.assertEqual(len(clock.sleeps), 1)
+        self.assertGreaterEqual(clock.now, 60.0)
+
+    def test_tpm_blocks_and_uses_actual_usage(self):
+        clock = FakeClock()
+        limiter = RateLimiter(rpm=0, tpm=1000, time_fn=clock.time, sleep_fn=clock.sleep)
+        entry = limiter.acquire(900)
+        limiter.record_usage(entry, 300)  # real usage lower than estimate
+        limiter.acquire(600)              # 300 + 600 <= 1000, no wait
+        self.assertEqual(clock.sleeps, [])
+        limiter.acquire(500)              # 900 + 500 > 1000, must wait
+        self.assertEqual(len(clock.sleeps), 1)
+
+    def test_disabled_limits_never_wait(self):
+        clock = FakeClock()
+        limiter = RateLimiter(rpm=0, tpm=0, time_fn=clock.time, sleep_fn=clock.sleep)
+        for _ in range(100):
+            limiter.acquire(10_000)
+        self.assertEqual(clock.sleeps, [])
+
+    def test_parse_retry_delay(self):
+        body = '{"error": {"code": 429, "details": [{"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "23s"}]}}'
+        self.assertEqual(parse_retry_delay(body), 23.0)
+        self.assertIsNone(parse_retry_delay('{"error": {"code": 429}}'))
+
 
 class TestGeminiClient(unittest.TestCase):
 

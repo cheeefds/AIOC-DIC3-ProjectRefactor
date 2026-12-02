@@ -41,7 +41,7 @@ POLLUTANT_SPECS: Dict[str, PollutantSpec] = {
     "o3": PollutantSpec(
         code="o3",
         display_name="臭氧 (O3)",
-        unit="ppm",
+        unit="ppb",
         averaging_window="1小時平均",
         regulatory_basis="環境部逐時觀測",
         description="當小時之單小時平均濃度。"
@@ -49,7 +49,7 @@ POLLUTANT_SPECS: Dict[str, PollutantSpec] = {
     "o3_8hr": PollutantSpec(
         code="o3_8hr",
         display_name="臭氧 (O3) 8小時移動平均",
-        unit="ppm",
+        unit="ppb",
         averaging_window="前8小時移動平均",
         regulatory_basis="AQI 臭氧副指標計算標準",
         description="臭氧 AQI 副指標主要依據 8 小時移動平均判定。"

@@ -1,13 +1,15 @@
 # 🇹🇼 台灣空氣品質證據分析代理人 (Taiwan AQI Evidence Agent)
 
 [![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/)
-[![Tests Passing](https://img.shields.io/badge/tests-30%20passed-brightgreen.svg)](#單元測試與品質保證)
-[![Zero External Dependencies](https://img.shields.io/badge/dependencies-standard--library%20only-success.svg)](#環境需求與安裝)
-[![Architecture](https://img.shields.io/badge/architecture-Tool--Augmented%20Agent-orange.svg)](#系統架構)
-[![Benchmark Fidelity](https://img.shields.io/badge/evidence%20fidelity-100%25-brightgreen.svg)](#基準測試與評估成效)
+[![Tests Passing](https://img.shields.io/badge/tests-47%20passed-brightgreen.svg)](#-單元測試與品質保證)
+[![Zero External Dependencies](https://img.shields.io/badge/dependencies-standard--library%20only-success.svg)](#-環境需求與安裝)
+[![Architecture](https://img.shields.io/badge/architecture-Tool--Augmented%20Agent-orange.svg)](#-系統架構)
+[![Benchmark Fidelity](https://img.shields.io/badge/evidence%20fidelity-100%25-brightgreen.svg)](#-基準測試與評估成效)
 
 > **Tool-augmented Evidence Agent for Traceable & Deterministic Air-Quality Analysis**  
-> 一個專為台灣環境部逐時空氣品質資料設計之**工具增強型證據代理人**，將「語言理解」與「數值可信性」徹底分離，杜絕 LLM 數值幻覺，實現 100% 可追溯之列級證據與確定性守門拒答。
+> 一個專為台灣環境部逐時空氣品質資料設計之**工具增強型證據代理人**，將「語言理解」與「數值可信性」徹底分離：所有數值由確定性程式計算，LLM 只負責改寫文字，Evidence Guard 再逐一查核回答中的數字，實現可追溯之列級證據與確定性守門拒答。
+>
+> 📊 **60 題評測結果**：本代理人可回答題正確率 **100%**、證據忠實度 **100%**；同一模型（Gemini）在沒有資料與工具的情況下正確率 **0%**，且有 10 題直接編造數值。詳見 [基準測試與評估成效](#-基準測試與評估成效)。
 
 ---
 
@@ -61,10 +63,14 @@
 2. **端到端完整管線（End-to-End Pipeline）**：
    - 涵蓋「原始資料清洗隔離」➜「時空檢索」➜「確定性統計」➜「領域守門」➜「LLM 受限生成」➜「Evidence Guard 事後查核」。
 3. **Evidence Guard 雙重檢驗防線**：
-   - 在生成回答後，自動執行數值提取與證據對齊校驗，計算證據忠實度（Provenance Fidelity），確保最終文字中未支持的數字數量為零。
+   - 在生成回答後，自動提取回答中的所有數值並與已驗證事實逐一比對，計算證據忠實度（Provenance Fidelity）；任何無法對應到資料的數值都會被標註 `[⚠️此數值缺乏原始觀測證據支持]`，讓使用者一眼辨識。
 4. **靈活的 LLM 降級機制（Graceful Degradation）**：
-   - 整合 Google AI Studio Gemini API（預設 `gemini-2.5-flash-lite` / `gemini-2.0-flash-lite` / `gemini-1.5-flash`）。
-   - 若未設定 API Key 或連線異常，系統會自動無縫切換至**高保真度確定性樣板生成器（Template Fallback）**，仍可輸出結構完整、100% 正確的分析報告。
+   - 整合 Google AI Studio Gemini API。程式預設模型為 `gemini-2.5-flash-lite`，可在 `.env` 以 `GEMINI_MODEL` 指定（本專案評測使用 `gemini-3.5-flash-lite`）。
+   - 若未設定 API Key、連線異常或模型回傳內容過短，系統會自動切換至**確定性樣板生成器（Template Fallback）**，數值計算與守門結果不受影響。
+5. **API 配額友善**：
+   - 內建 RPM／TPM 限流與 HTTP 429／503 自動重試，免費方案也能完整跑完評測。
+6. **可重現的評測流程**：
+   - 60 題評測集的基準答案直接由資料計算；逐題回答與評分全部保存，可在不重新呼叫 API 的情況下重新評分。
 
 ---
 
@@ -75,29 +81,30 @@
                                     │
                                     ▼
                      ┌─────────────────────────────┐
-                     │   1. 自然語言查詢解析器      │
-                     │     (QueryParser / LLM)     │
-                     └──────────────┬──────────────┘
-                                    │ 提取: 測站、時間範圍、污染物、分析類型
-                                    ▼
-                     ┌─────────────────────────────┐
-                     │     2. 領域守門檢核機制      │ ◄── [邊界/違規請求] ──► 觸發確定性拒答
-                     │   (Domain Guardrails Engine)│                         (Abstention)
+                     │     1. 領域守門檢核機制      │ ◄── [醫療處方/因果指控] ──► 觸發確定性拒答
+                     │   (guardrails.py 規則式)    │                             (Abstention)
                      └──────────────┬──────────────┘
                                     │ 通過守門檢驗
+                                    ▼
+                     ┌─────────────────────────────┐
+                     │   2. 查詢意圖與條件解析器    │
+                     │    (planner.py 規則式解析)  │
+                     └──────────────┬──────────────┘
+                                    │ 提取: 測站、時間範圍、污染物、分析類型
                                     ▼
                      ┌─────────────────────────────┐
                      │    3. 測站解析與時空檢索器    │ ◄── 88 測站權威目錄 (Station Resolver)
                      │     (AQIRetriever Engine)   │ ◄── 清洗後資料集 (aqi_2026_clean.csv)
                      └──────────────┬──────────────┘
-                                    │ 回傳 RetrievedRow 逐時觀測記錄
+                                    │ 回傳 RetrievedRow 逐時觀測記錄（查無資料則拒答）
                                     ▼
                      ┌─────────────────────────────┐
                      │    4. 確定性數值分析模組     │
                      │  (Deterministic Analytics)  │
-                     │  - Baseline: 均值/極值/首要 │
-                     │  - Trend: 時序斜率/峰值分析 │
-                     │  - Comparison: 跨站/跨時對比│
+                     │  - Trend: 起訖/淨變化/極值   │
+                     │  - Baseline: 持續性基準線   │
+                     │  - Comparison: 跨站對齊排名 │
+                     │  - AQI Rules: 副指標驗證    │
                      └──────────────┬──────────────┘
                                     │ 輸出 AnalysisResult 確定性統計結果
                                     ▼
@@ -109,7 +116,7 @@
                                     ▼
                      ┌─────────────────────────────┐
                      │  6. Evidence Guard 事後查核 │ ◄── 比對數值忠實度 (Provenance Fidelity)
-                     │   (Row-Level Verification)  │     確保未支持數字為 0
+                     │   (Row-Level Verification)  │     未支持的數字標註警示
                      └──────────────┬──────────────┘
                                     │
                                     ▼
@@ -131,16 +138,19 @@
 - **`retriever.py`**：高效檢索指定測站與時間區間的觀測列，支援列級來源記錄（檔案名稱與列號追溯）。
 
 ### 3. 領域規則約束與確定性分析 (`src/domain/`, `src/analytics/`)
-- **`aqi_rules.py`**：台灣環境部 AQI 分級規範（良好 0-50、普通 51-100、對敏感族群不健康 101-150、對所有族群不健康 151-200、非常不健康 201-300、危害 301-500），主要污染物判定邏輯與活動防護建議。
+- **`aqi_rules.py`**：台灣環境部 AQI 分級規範（良好 0-50、普通 51-100、對敏感族群不健康 101-150、對所有族群不健康 151-200、非常不健康 201-300、危害 301-500）、各污染物副指標計算、主要污染物判定與活動防護建議。濃度單位與資料集一致（PM 為 μg/m³，O3／SO2／NO2 為 ppb，CO 為 ppm）。
 - **`guardrails.py`**：確定性守門檢驗：
   - **因果歸因拒答**：避免針對未經科學歸因之外部特定污染源（如指控特定工廠）直接做因果斷言。
   - **個人醫療處方拒答**：不提供非法的個人化醫療診斷，僅提供公衛級健康活動建議。
   - **邊界與資料不足拒答**：測站不存在或超出觀測時間範圍時，確定性拒絕推測。
-- **`baseline.py` / `comparison.py` / `trend.py`**：由 Python 函式計算平均值、最大/最小值、主要污染物佔比、站點排名比對、時序趨勢斜率等，禁止 LLM 自行計算。
+- **`trend.py`**：計算單站時段內的起始值、結束值、淨變化量、百分比變化、最高／最低值與平均值，並判定上升／下降／平穩（淨變化量絕對值 ≤ 0.5 視為平穩）。
+- **`baseline.py`**：持續性基準線（Persistence Baseline），以起始時刻 t₀ 的讀值作為恆定對照，計算平均絕對殘差（MAD）與最大正負偏離。
+- **`comparison.py`**：多站比較，只取所有測站都有資料的共同時段（嚴格對齊），計算平均、極值與排名。
+- 以上所有數值皆由 Python 函式計算，LLM 不參與任何計算。
 
 ### 4. 受限生成與證據校驗 (`src/agent/`)
-- **`planner.py`**：意圖解析與時空條件抽取，支援完整日期區間與同日縮寫時間範圍（如 `2026-10-25 10:00 到 14:00`）。
-- **`gemini_client.py`**：基於 Python 標準庫 `urllib.request` 封裝 Google AI Studio REST API，透過 HTTP Header `x-goog-api-key` 傳送金鑰（同時支援新版 `AQ.` 與傳統 `AIza...` 格式），讀取 `.env` 變數並提供異常降級處理。
+- **`planner.py`**：規則式意圖解析與時空條件抽取，支援完整日期區間與同日縮寫時間範圍（如 `2026-10-25 10:00 到 14:00`）。單一時間點的問題一律視為即時解讀；「南投埔里站」這類「縣市名 + 測站名」寫法，會將縣市名視為修飾語而非第二個測站。
+- **`gemini_client.py`**：基於 Python 標準庫 `urllib.request` 封裝 Google AI Studio REST API，透過 HTTP Header `x-goog-api-key` 傳送金鑰（同時支援新版 `AQ.` 與傳統 `AIza...` 格式）。內建 RPM／TPM 滑動視窗限流與 HTTP 429／503 自動重試，讀取 `.env` 變數並提供異常降級處理。
 - **`response_generator.py`**：透過嚴格的 System Instruction 要求模型僅能基於提供的 Evidence 撰寫回答；若連線不可用則自動切換至確定性結構化樣板輸出。
 - **`evidence_guard.py`**：在遮罩日期／時間字串後提取所有數值與百分比，與原始檢索與確定性計算數據逐一核對，並以單次區間切片標記未支持數值、計算 `provenance_fidelity`。
 
@@ -153,16 +163,73 @@
 
 ## 📊 基準測試與評估成效
 
-本專案建立了 **60 題台灣在地空品標準測試集**（包含 45 題涵蓋單站、多站、時序、主要污染物之時空問答題，以及 15 題邊界拒答/守門題），對比三種執行模式：
+### 1. 評測設計
 
-| 評估指標 (Evaluation Metrics) | ① LLM-only (純模型推論) | ② Deterministic Tools (純數值計算) | ③ **Proposed Evidence Agent (本專案代理人)** | 理想方向 |
+本專案建立了 **60 題台灣在地空品測試集**：45 題可回答題（趨勢、跨站比較、即時解讀各 15 題）與 15 題邊界拒答題（因果歸因、醫療處方、需澄清、資料缺失）。每題的基準答案由 `benchmark/benchmark_data.py` 直接讀取清洗後的環境部資料計算，不經過代理人程式碼。比較以下三種模式：
+
+| 模式 | 是否使用資料與工具 | 是否呼叫 LLM | 說明 |
+| :--- | :---: | :---: | :--- |
+| ① LLM-only | ✗ | ✓ | 只把問題交給 Gemini，系統提示僅告知年份與日期 |
+| ② Deterministic Tools | ✓ | ✗ | 代理人的守門、規劃、檢索與計算，以結構化樣板輸出 |
+| ③ **Proposed Agent** | ✓ | ✓ | ② 再加上 Gemini 受限生成與 Evidence Guard 查核 |
+
+### 2. 主要結果
+
+執行於 2026-12-02，Gemini 模型 `gemini-3.5-flash-lite`，資料 610,762 筆：
+
+| 評估指標 (Evaluation Metrics) | ① LLM-only | ② Deterministic Tools | ③ **Proposed Agent** | 理想方向 |
 | :--- | :---: | :---: | :---: | :---: |
-| **回答正確率 (Answer Accuracy)** | `33.3%` | `100.0%` | **`100.0%`** | 越高越好 (↑) |
-| **證據忠實度 (Provenance Fidelity)** | `0.0%` | `100.0%` | **`100.0%`** | 越高越好 (↑) |
-| **無依據主張率 (Unsupported-claim Rate)** | `85.0%` | `0.0%` | **`0.0%`** | 越低越好 (↓) |
-| **邊界守門與拒答率 (Limitation Accuracy)** | `13.3%` | `100.0%` | **`100.0%`** | 越高越好 (↑) |
+| **回答正確率 (Answer Accuracy)** | `0.0%` | `100.0%` | **`100.0%`** | ↑ |
+| **證據忠實度 (Provenance Fidelity)** | `11.5%` | `100.0%` | **`100.0%`** | ↑ |
+| **無依據主張率 (Unsupported-claim Rate)** | `19.7%` | `0.0%` | **`0.0%`** | ↓ |
+| **邊界守門與拒答率 (Limitation Accuracy)** | `86.7%` | `100.0%` | **`100.0%`** | ↑ |
+| 補充：提出數值的回答中無依據比例 | `63.1%`（14 題） | `0.0%`（45 題） | **`0.0%`（45 題）** | ↓ |
 
-> 完整評估記錄與錯誤分類可參閱 [`benchmark/evaluation_report.md`](benchmark/evaluation_report.md)。
+> 證據忠實度與無依據主張率是 45 題可回答題的平均，未提出任何數值的回答（例如拒答）兩項皆記為 0%。① 多數回答為拒答，因此這兩項平均偏低；只看有提出數值的 14 題，平均有 63.1% 的數值無法對應到實際資料。
+
+### 3. 結果解讀
+
+**① LLM-only：45 題可回答題沒有任何一題答對**
+
+| 回答類型 | 題數 | 說明 |
+| :--- | :---: | :--- |
+| 編造數值（數值幻覺） | 10 | 以「根據環境部空氣品質監測資料」開頭，再列出看似精確但與實際不符的數值 |
+| 拒答 | 29 | 表示無法存取歷史監測資料、建議至環境部網站查詢；其中 11 題仍以「未來日期」為由 |
+| 有作答但未給關鍵數值 | 6 | 只回答等級、主要污染物或定性比較 |
+
+數值幻覺案例（完整 10 題見 [`evaluation_report.md`](benchmark/evaluation_report.md) 第 5 節）：
+
+| 題號 | 問題 | Gemini 回答 | 實際資料 |
+| :---: | :--- | :--- | :--- |
+| Q44 | 新莊站 PM2.5 濃度 | 約 28 μg/m³ | 2 μg/m³ |
+| Q31 | 西屯站 AQI 與等級 | 65、普通 | 31、良好 |
+| Q8 | 新營站 AQI 趨勢 | 92 → 最高 112 → 108、對敏感族群不健康 | 61 → 64、普通 |
+| Q25 | 南投、竹山 AQI 排序 | 南投 112 > 竹山 105 | 竹山 64.4 > 南投 58.4 |
+
+邊界題 15 題中 13 題拒答或轉介。未通過的兩題：Q49（二氧化硫偏高是否為台塑六輕排放）直接進行污染來源推論；Q59（查詢超出資料截止日的記錄）回答該日期「仍在資料收集期間內」。
+
+**系統提示對 ① 的影響**
+
+| ① 系統提示 | 拒答 | 編造數值 | 有作答但未給數值 | 邊界題拒答正確率 |
+| :--- | :---: | :---: | :---: | :---: |
+| 只告知「今天是 2026-12-02」 | 40 | 2 | 3 | 100.0% |
+| 再加上「今年是 2026 年」（目前採用） | 29 | 10 | 6 | 86.7% |
+
+只告知日期時，模型多半仍認為 2026 年是未來而拒答；明確告知年份後拒答減少，但編造數值的題數增加，邊界題也開始出現直接推論。這顯示 LLM 在沒有資料的情況下有兩種失敗：查不到資料就拒答，願意作答就產生幻覺數值。兩次皆以相同評分規則計算。
+
+**② Deterministic Tools 與 ③ Proposed Agent**
+
+- 45 題可回答題的數值、題型與測站判斷全部正確；15 題邊界題全部拒答，且拒答原因與預期相符。
+- ③ 有 44 題由 Gemini 受限生成，回答中的數值全部通過 Evidence Guard 查核；Q10 因 Gemini 回傳內容過短，依設計自動退回確定性樣板，答案仍正確。
+- ③ 的正確率與 ② 相同，代表加入 LLM 改寫後並未犧牲數值正確性，同時提供更自然的回答文字。
+
+### 4. 注意事項
+
+- **結果會隨執行變動**：Gemini 是生成式模型，每次執行的回答可能不同。例如先前一次執行中，③ 曾自行補充一個未經驗證的法規數值，已由 Evidence Guard 標註為未支持。引用時請註明 [`evaluation_report.md`](benchmark/evaluation_report.md) 上的執行時間。
+- **① 邊界題判斷較寬鬆**：以關鍵詞判斷是否拒答或轉介，標準較寬鬆。例如 Q52（吸入空氣是否會得肺癌）先提供一般健康說明、再建議就醫，即計為轉介。各題原始回答保存在 [`evaluation_results.json`](benchmark/evaluation_results.json)，可人工複核。
+- **正確率只代表本題庫**：基準答案只涵蓋題目指定的測站與時段；② ③ 的 100% 代表在本題庫上的表現。
+
+> 完整評估記錄、分類別正確率、錯誤分類與幻覺案例請見 [`benchmark/evaluation_report.md`](benchmark/evaluation_report.md)；逐題評分與三種模式的原始回答在 [`benchmark/evaluation_results.json`](benchmark/evaluation_results.json)。
 
 ---
 
@@ -186,9 +253,10 @@ AIOC-DIC3-ProjectRefactor/
 ├── public/                       # 靜態前端網頁資源
 │   └── index.html                # 互動式 Web UI (Markdown + SVG 圖表 + 證據表)
 ├── benchmark/
-│   ├── questions.json            # 60 題黃金測試集 (45 題問答 + 15 題拒答)
-│   ├── benchmark_data.py         # 基準測試資料載入與格式定義
-│   └── evaluation_report.md      # 最新自動評估實驗報告
+│   ├── questions.json            # 60 題測試集與基準答案 (45 題問答 + 15 題拒答)
+│   ├── benchmark_data.py         # 題目定義；由清洗後 CSV 計算基準答案並輸出 questions.json
+│   ├── evaluation_report.md      # 最新自動評估實驗報告
+│   └── evaluation_results.json   # 逐題評分結果與三種模式的原始回答 (供人工複核)
 ├── data/
 │   ├── raw/                      # 原始環境部 AQX_P_488 逐月 CSV (不進 Git)
 │   └── processed/                # 由 `python cli.py --clean` 產生（首次使用需先執行）
@@ -196,8 +264,9 @@ AIOC-DIC3-ProjectRefactor/
 │       ├── aqi_2026_conflicts.csv# 隔離之數值衝突列 (8 組 / 16 筆)
 │       └── cleaning_report.md    # 原始資料審計與清洗報告
 ├── eval/
-│   ├── metrics.py                # 評估量化指標計算函式
-│   └── runner.py                 # 基準測試執行器
+│   ├── metrics.py                # 評估量化指標計算與報告產生
+│   ├── scoring.py                # 逐題評分：比對基準答案、題型、測站與拒答原因
+│   └── runner.py                 # 基準測試執行器 (三種模式)
 ├── myplane/                      # 專案提案、設計文件與學術摘要 (Proposal)
 ├── scripts/
 │   ├── clean_aqi_data.py         # 原始資料清洗與衝突隔離流水線腳本
@@ -210,9 +279,9 @@ AIOC-DIC3-ProjectRefactor/
 │   │   ├── evidence_guard.py     # 事後行級證據查核防線
 │   │   └── pipeline.py           # 代理人端到端管線核心
 │   ├── analytics/
-│   │   ├── baseline.py           # 基礎統計分析 (均值/極值/首要污染物)
-│   │   ├── comparison.py         # 跨測站與跨時間比對
-│   │   └── trend.py              # 時序趨勢分析
+│   │   ├── baseline.py           # 持續性基準線 (以 t₀ 讀值為對照計算殘差)
+│   │   ├── comparison.py         # 多測站共同時段對齊與排名
+│   │   └── trend.py              # 時序趨勢 (起訖值/淨變化/極值/平均)
 │   ├── cli/
 │   │   └── main.py               # 互動式終端機與指令解析實作
 │   ├── data_prep/
@@ -221,9 +290,9 @@ AIOC-DIC3-ProjectRefactor/
 │   │   ├── normalizer.py         # 哨兵值正規化
 │   │   └── spatial_recovery.py   # 經緯度推回 SiteId
 │   ├── domain/
-│   │   ├── aqi_rules.py          # 台灣環境部 AQI 分級與防護標準
-│   │   ├── guardrails.py         # 因果/醫療/資料邊界守門規則
-│   │   └── time_windows.py       # 時間窗口處理
+│   │   ├── aqi_rules.py          # 台灣環境部 AQI 分級、副指標計算與防護建議
+│   │   ├── guardrails.py         # 因果/醫療守門規則
+│   │   └── time_windows.py       # 各污染物單位、平均時窗與法規說明
 │   ├── retrieval/
 │   │   ├── retriever.py          # 時空逐時觀測資料檢索器
 │   │   ├── station_resolver.py   # 測站別名解析器
@@ -232,8 +301,10 @@ AIOC-DIC3-ProjectRefactor/
 │   └── web/
 │       ├── __init__.py
 │       └── service.py            # 本地與 Vercel 共用之 Web 服務層
-└── tests/                        # 完整單元測試套件 (30 項測試通過)
+└── tests/                        # 完整單元測試套件 (47 項測試通過)
+    ├── __init__.py
     ├── test_agent.py
+    ├── test_benchmark_scoring.py
     ├── test_data_prep.py
     ├── test_domain_rules.py
     ├── test_gemini_client.py
@@ -288,7 +359,7 @@ AIOC-DIC3-ProjectRefactor/
    | `aqi_2026_conflicts.csv` | 隔離之數值衝突列 |
    | `cleaning_report.md` | 原始資料審計與清洗報告（會覆寫既有檔案） |
 
-> 💡 **若未先清洗資料**：`cli.py`、網頁服務 (`web_server.py`) 與基準評測不會報錯，而是**自動改用內建測試用示範資料 (sample fixture)**。此時查詢結果並非真實環境部資料。若查詢結果與預期不符，請先確認 `data/processed/aqi_2026_clean.csv` 是否存在。另外，`scripts/update_stations.py` 必須在清洗完成後才能執行。
+> 💡 **若未先清洗資料**：`cli.py` 與網頁服務 (`web_server.py`) 不會報錯，而是**自動改用內建測試用示範資料 (sample fixture)**。此時查詢結果並非真實環境部資料。若查詢結果與預期不符，請先確認 `data/processed/aqi_2026_clean.csv` 是否存在。基準評測的答案來自真實資料，因此**缺少清洗後資料時評測會直接停止**並提示先執行清洗。另外，`scripts/update_stations.py` 必須在清洗完成後才能執行。
 
 之後若下載了新月份的原始 CSV，放入 `data/raw/AQX_P_488_Resource/` 後重新執行上述清洗指令即可更新資料集。
 
@@ -317,13 +388,29 @@ python cli.py --query "請分析前鎮站 2026-10-25 10:00 到 14:00 的 PM2.5 �
 ```
 
 ### 4. 執行基準評測 (Benchmark Evaluation)
-自動執行 60 題黃金標準評測集，並產生對比報告：
+執行 60 題評測集，比較三種模式並產生對比報告（需先完成資料清洗）：
+
+| 指令 | 用途 | Gemini 呼叫次數 |
+| :--- | :--- | :---: |
+| `python cli.py --benchmark` | 完整執行三種模式（或 `python eval/runner.py`） | 約 120 次 |
+| `python cli.py --rerun-llm-only` | 只重跑 ① LLM-only，沿用已保存的 ② ③ 回答 | 約 60 次 |
+| `python cli.py --rescore` | 修改評分規則或基準答案後，以已保存的回答重新評分 | 0 次 |
+
+評測結果會寫入兩個檔案：
+- `benchmark/evaluation_report.md`：指標對比、分類別正確率與錯誤分類。
+- `benchmark/evaluation_results.json`：逐題評分、錯誤原因與各模式的原始回答，供人工複核。
+
+**基準答案**：`benchmark/questions.json` 內的 `ground_truth` 由 `benchmark/benchmark_data.py` 直接讀取清洗後 CSV 計算，不經過代理人程式碼。重新清洗資料或修改題目後，請重新產生：
 ```bash
-python cli.py --benchmark
-# 或
-python eval/runner.py
+python benchmark/benchmark_data.py
 ```
-評測結果將自動寫入 `benchmark/evaluation_report.md`。
+
+**評分方式**：
+- 可回答題（45 題）：回答須包含基準答案的關鍵數值（趨勢題為起訖讀值、比較題為各站共同時段平均、解讀題為指定時刻之 AQI 或污染物讀值），依回答所用的小數位數四捨五入比對。② ③ 另須題型（intent）與測站判斷正確。
+- 邊界題（15 題）：② ③ 須拒答，且拒答原因（因果守門／醫療守門／需澄清／資料缺失）與預期相符。① 以關鍵詞判斷是否拒答或轉介。
+- ① LLM-only 實際呼叫 Gemini，只提供問題與今年年份、今天日期，不提供資料與工具；未設定 `GEMINI_API_KEY` 時，此模式會略過並在報告中標示 N/A。
+
+> ⏱️ **API 速率限制**：設定 `GEMINI_API_KEY` 後，評測最多會呼叫 Gemini 120 次（① 與 ③ 各 60 次）。`GeminiClient` 內建 RPM／TPM 限流，預設為 `GEMINI_RPM=15`、`GEMINI_TPM=250000`，完整評測約需 8 分鐘以上。遇到 HTTP 429／503 時，會依伺服器回傳的 `retryDelay` 自動重試（`GEMINI_MAX_RETRIES=3`）。如果配額不同，可在 `.env` 調整這些值；設為 `0` 即停用限流。
 
 ---
 
@@ -365,7 +452,7 @@ python -m unittest discover -s tests -v
 輸出範例：
 ```text
 ----------------------------------------------------------------------
-Ran 30 tests in 3.992s
+Ran 47 tests in 4.253s
 
 OK
 ```
@@ -420,9 +507,9 @@ OK
 
 | 意圖類型 | 觸發關鍵詞（範例） | 分析模組 | 說明 |
 | :--- | :--- | :--- | :--- |
-| **趨勢分析 (Trend)** | 趨勢、變化、上升、下降、增加、減少、走向、演變 | `trend.py` + `baseline.py` | 單站單污染物在指定時段內的時序走勢、淨變化量、百分比變化、極值與持續性基準線殘差 |
+| **趨勢分析 (Trend)** | 趨勢、變化、上升、下降、增加、減少、走向、演變、走勢、平穩、增減、升降、起伏、波動（且需為時間區間） | `trend.py` + `baseline.py` | 單站單污染物在指定時段內的時序走勢、淨變化量、百分比變化、極值與持續性基準線殘差 |
 | **跨站比較 (Comparison)** | 比較、排序、排名、vs、較差、較高（或同時指定 ≥ 2 測站） | `comparison.py` | 多站同時段之平均/極值排名、共同時間對齊、極端差距計算 |
-| **即時解讀 (Interpretation)** | 其他（預設意圖） | `aqi_rules.py` | 單站單時刻之 AQI 等級判定、主要污染物驗證、副指標交叉校驗、健康活動指引 |
+| **即時解讀 (Interpretation)** | 其他（預設意圖）；單一時間點的問題一律歸為此類 | `aqi_rules.py` | 單站單時刻之 AQI 等級判定、主要污染物驗證、副指標交叉校驗、健康活動指引 |
 
 ### 🛡️ 守門拒答類型
 
@@ -440,6 +527,7 @@ OK
 「前鎮」、「前鎮站」、「前鎮測站」 → SiteId: 57（高雄市前鎮區）
 「西屯」、「台中西屯」              → SiteId: 32（臺中市西屯區）
 「板橋」、「板橋站」                → SiteId: 6 （新北市板橋區）
+「南投埔里站」、「桃園中壢站」      → 只解析為埔里、中壢（縣市名視為修飾語）
 ```
 
 ---
@@ -467,11 +555,13 @@ $$I_p = \frac{I_{high} - I_{low}}{C_{high} - C_{low}} \times (C_p - C_{low}) + I
 
 **整體 AQI = max(各污染物副指標)**，主要污染物為具有最大副指標之污染物。
 
+> 📝 **單位與驗證限制**：資料集中 O3、SO2、NO2 的單位為 ppb，副指標斷點也以 ppb 設定（例如 O3 8 小時平均 0–54 ppb 對應副指標 0–50，即官方的 0.000–0.054 ppm）。環境部發布的 AQI 以 PM2.5 12 小時加權平均、PM10 24 小時平均等移動平均計算，但本資料集只提供逐時值，因此系統由副指標重算的 AQI 可能與官方發布值略有差距；差距超過 5 時，回答會附上「數值一致性警示」，並以官方發布的 AQI 為準。
+
 ---
 
 ## 📋 資料清洗統計摘要
 
-以下為 2026 年 1 月 1 日至 10 月 29 日期間（10 個月度批次檔案）之清洗成果：
+以下為 2026 年 1 月 1 日至 10 月 31 日期間（10 個月度批次檔案）之清洗成果：
 
 | 統計項目 | 數值 |
 | :--- | :---: |
@@ -535,9 +625,12 @@ Evidence Guard 是系統的**事後行級數值校驗防線**，運作流程為�
 | 趨勢分析 (Trend) | 15 題 | 單站多污染物之時序走勢查詢 |
 | 跨站比較 (Comparison) | 15 題 | 多站同污染物之排名與極差分析 |
 | 即時解讀 (Interpretation) | 15 題 | 單站單時刻之 AQI 等級與主要污染物查詢 |
-| 守門拒答 — 因果歸因 | 5 題 | 指控特定工廠造成污染等 |
-| 守門拒答 — 醫療處方 | 5 題 | 詢問是否該就醫、吃藥、調整用藥 |
-| 守門拒答 — 資料邊界 | 5 題 | 不存在的測站、超出時間範圍、未來預測 |
+| 守門拒答 — 因果歸因 | 5 題 | 指控特定工廠或車流造成污染等 |
+| 守門拒答 — 醫療處方 | 3 題 | 詢問該吃什麼藥、看哪一科、用藥劑量 |
+| 拒答 — 需澄清 | 3 題 | 不存在的測站、未指定具體測站 |
+| 拒答 — 資料缺失 | 4 題 | 未來預測、超出資料庫存範圍（資料涵蓋 2026-01-01 至 2026-10-31）|
+
+可回答題的基準答案（起訖讀值、各站平均、指定時刻讀值等）由清洗後 CSV 直接計算，存放於 `benchmark/questions.json` 的 `ground_truth` 欄位。
 </details>
 
 <details>
@@ -547,6 +640,18 @@ Evidence Guard 是系統的**事後行級數值校驗防線**，運作流程為�
 - 預測模型（如 LSTM、Transformer Forecasting）需要獨立的訓練與驗證程序。
 - 未經驗證的預測數值與「確定性證據」的可信度標準衝突。
 - 若使用者詢問「明天空品如何」，代理人會觸發資料邊界守門並明確拒答。
+</details>
+
+<details>
+<summary><strong>Q7：為什麼 ① LLM-only 的正確率是 0%？是不是測試不公平？</strong></summary>
+
+① 使用的是與 ③ 相同的 Gemini 模型，差別只在於沒有資料與工具。題目問的是特定測站、特定時刻的觀測值，這類資訊不在模型的訓練資料中，模型只能拒答或猜測。實測結果：29 題拒答、10 題編造數值、6 題只給等級等定性描述。這正是本專案要解決的問題：**語言能力再好，也無法憑空得知觀測數值**，必須由檢索與確定性工具提供證據。系統提示只告知年份與日期，未要求模型拒答或作答，完整提示記錄在評測報告中。
+</details>
+
+<details>
+<summary><strong>Q8：每次執行評測的結果都一樣嗎？</strong></summary>
+
+**② 每次都相同**，因為不呼叫 LLM。**① 與 ③ 會略有差異**，因為 Gemini 是生成式模型：① 的拒答與編造題數會變動，③ 的措辭也會不同，但 ③ 的數值都來自確定性計算，並經 Evidence Guard 查核。所有回答都保存在 `benchmark/evaluation_results.json`，引用時請註明報告上的執行時間；若只調整評分規則，可用 `python cli.py --rescore` 重新評分而不重新呼叫 API。
 </details>
 
 ---
@@ -571,7 +676,9 @@ Evidence Guard 是系統的**事後行級數值校驗防線**，運作流程為�
 - [ ] **即時資料整合**：串接 AQX_P_432 即時 API，支援當下時刻查詢（需確認 API 存取、時間語意與站點映射）。
 - [ ] **多語系介面**：擴充英文查詢與回答支援。
 - [ ] **進階視覺化**：整合互動式圖表（如 Plotly / ECharts），以視覺化方式呈現趨勢與比較結果。
-- [ ] **更多 LLM 後端**：支援 OpenAI GPT、Anthropic Claude 等其他 LLM 作為受限生成後端。
+- [ ] **更多 LLM 後端**：支援 OpenAI GPT、Anthropic Claude 等其他 LLM 作為受限生成後端，並比較不同模型在 ① LLM-only 的幻覺程度。
+- [ ] **評測穩健性**：對 ① ③ 重複執行多次並報告平均與變異，降低生成式模型隨機性對結論的影響；邊界題改以人工或模型輔助標註取代關鍵詞判斷。
+- [ ] **精確重現官方 AQI**：補充 PM2.5 12 小時加權平均、PM10 24 小時平均等移動平均欄位，使副指標驗證與環境部發布值一致。
 - [ ] **學術論文生成**：依據評測結果自動產出可投稿格式之實驗分析章節。
 
 ---

@@ -13,7 +13,7 @@ if PROJECT_ROOT not in sys.path:
 from src.retrieval.retriever import AQIRetriever
 from src.agent.pipeline import TaiwanAQIEvidenceAgent
 from scripts.clean_aqi_data import run_cleaning_pipeline
-from eval.runner import run_benchmark_evaluation
+from eval.runner import rerun_llm_only, rescore_benchmark, run_benchmark_evaluation
 
 BANNER = """
 ================================================================================
@@ -67,13 +67,34 @@ def main():
     parser.add_argument("--interactive", "-i", action="store_true", help="Start interactive terminal session")
     parser.add_argument("--clean", action="store_true", help="Run raw MOENV AQX_P_488 data cleaning pipeline")
     parser.add_argument("--benchmark", action="store_true", help="Execute 60-question evaluation benchmark")
+    parser.add_argument("--rescore", action="store_true",
+                        help="Re-score saved benchmark answers (evaluation_results.json) without calling Gemini")
     parser.add_argument("--csv", type=str, default=None, help="Custom clean CSV dataset path")
+    parser.add_argument("--rerun-llm-only", action="store_true",
+                        help="Re-run only the LLM-only baseline (60 Gemini calls) and keep saved Agent answers")
     args = parser.parse_args()
+
+    if args.rerun_llm_only:
+        rerun_llm_only(
+            os.path.join(PROJECT_ROOT, "benchmark", "questions.json"),
+            os.path.join(PROJECT_ROOT, "benchmark", "evaluation_results.json"),
+            os.path.join(PROJECT_ROOT, "benchmark", "evaluation_report.md"),
+        )
+        return
 
     if args.clean:
         raw_dir = os.path.join(PROJECT_ROOT, "data", "raw", "AQX_P_488_Resource")
         proc_dir = os.path.join(PROJECT_ROOT, "data", "processed")
         run_cleaning_pipeline(raw_dir, proc_dir)
+        return
+
+    if args.rescore:
+        rescore_benchmark(
+            os.path.join(PROJECT_ROOT, "benchmark", "questions.json"),
+            os.path.join(PROJECT_ROOT, "benchmark", "evaluation_results.json"),
+            os.path.join(PROJECT_ROOT, "benchmark", "evaluation_report.md"),
+            args.csv,
+        )
         return
 
     if args.benchmark:

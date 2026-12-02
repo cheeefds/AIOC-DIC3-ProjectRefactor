@@ -12,8 +12,36 @@
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
+      "column": "pm2_5",
+      "station": "西屯",
+      "n_points": 5,
+      "start_time": "2026-03-01 08:00",
+      "start_value": 4.0,
+      "end_time": "2026-03-01 12:00",
+      "end_value": 7.0,
+      "net_delta": 3.0,
       "direction": "上升",
-      "pollutant": "pm2_5"
+      "mean": 7.0,
+      "min": 4.0,
+      "max": 10.0,
+      "key_values": [
+        4.0,
+        7.0
+      ],
+      "supporting_values": [
+        4.0,
+        7.0,
+        10.0,
+        7.0,
+        7.0,
+        3.0,
+        3.0,
+        7.0,
+        5.0,
+        75.0,
+        75.0
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -29,8 +57,36 @@
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
-      "direction": "上升",
-      "pollutant": "aqi"
+      "column": "aqi",
+      "station": "板橋",
+      "n_points": 5,
+      "start_time": "2026-03-01 08:00",
+      "start_value": 31.0,
+      "end_time": "2026-03-01 12:00",
+      "end_value": 27.0,
+      "net_delta": -4.0,
+      "direction": "下降",
+      "mean": 31.2,
+      "min": 27.0,
+      "max": 36.0,
+      "key_values": [
+        31.0,
+        27.0
+      ],
+      "supporting_values": [
+        31.0,
+        31.0,
+        31.0,
+        36.0,
+        27.0,
+        -4.0,
+        4.0,
+        31.2,
+        5.0,
+        -12.9,
+        12.9
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -46,8 +102,36 @@
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
+      "column": "o3",
+      "station": "前金",
+      "n_points": 5,
+      "start_time": "2026-03-01 08:00",
+      "start_value": 18.0,
+      "end_time": "2026-03-01 12:00",
+      "end_value": 49.0,
+      "net_delta": 31.0,
       "direction": "上升",
-      "pollutant": "o3"
+      "mean": 32.0,
+      "min": 18.0,
+      "max": 49.0,
+      "key_values": [
+        18.0,
+        49.0
+      ],
+      "supporting_values": [
+        18.0,
+        22.0,
+        31.0,
+        40.0,
+        49.0,
+        31.0,
+        31.0,
+        32.0,
+        5.0,
+        172.22,
+        172.22
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -63,8 +147,36 @@
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
+      "column": "pm10",
+      "station": "忠明",
+      "n_points": 5,
+      "start_time": "2026-03-01 08:00",
+      "start_value": 7.0,
+      "end_time": "2026-03-01 12:00",
+      "end_value": 17.0,
+      "net_delta": 10.0,
       "direction": "上升",
-      "pollutant": "pm10"
+      "mean": 11.6,
+      "min": 7.0,
+      "max": 17.0,
+      "key_values": [
+        7.0,
+        17.0
+      ],
+      "supporting_values": [
+        7.0,
+        11.0,
+        10.0,
+        13.0,
+        17.0,
+        10.0,
+        10.0,
+        11.6,
+        5.0,
+        142.86,
+        142.86
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -80,8 +192,36 @@
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
-      "direction": "上升",
-      "pollutant": "no2"
+      "column": "no2",
+      "station": "萬華",
+      "n_points": 5,
+      "start_time": "2026-03-01 08:00",
+      "start_value": 17.0,
+      "end_time": "2026-03-01 12:00",
+      "end_value": 11.0,
+      "net_delta": -6.0,
+      "direction": "下降",
+      "mean": 16.2,
+      "min": 11.0,
+      "max": 23.0,
+      "key_values": [
+        17.0,
+        11.0
+      ],
+      "supporting_values": [
+        17.0,
+        15.0,
+        23.0,
+        15.0,
+        11.0,
+        -6.0,
+        6.0,
+        16.2,
+        5.0,
+        -35.29,
+        35.29
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -97,8 +237,36 @@
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
-      "direction": "上升",
-      "pollutant": "so2"
+      "column": "so2",
+      "station": "基隆",
+      "n_points": 5,
+      "start_time": "2026-03-01 08:00",
+      "start_value": 0.6,
+      "end_time": "2026-03-01 12:00",
+      "end_value": 0.9,
+      "net_delta": 0.3,
+      "direction": "平穩",
+      "mean": 0.8,
+      "min": 0.6,
+      "max": 0.9,
+      "key_values": [
+        0.6,
+        0.9
+      ],
+      "supporting_values": [
+        0.6,
+        0.8,
+        0.9,
+        0.8,
+        0.9,
+        0.3,
+        0.3,
+        0.8,
+        5.0,
+        50.0,
+        50.0
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -114,8 +282,36 @@
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
-      "direction": "上升",
-      "pollutant": "pm2_5"
+      "column": "pm2_5",
+      "station": "花蓮",
+      "n_points": 5,
+      "start_time": "2026-03-01 08:00",
+      "start_value": 5.0,
+      "end_time": "2026-03-01 12:00",
+      "end_value": 3.0,
+      "net_delta": -2.0,
+      "direction": "下降",
+      "mean": 2.8,
+      "min": 0.0,
+      "max": 6.0,
+      "key_values": [
+        5.0,
+        3.0
+      ],
+      "supporting_values": [
+        5.0,
+        0.0,
+        0.0,
+        6.0,
+        3.0,
+        -2.0,
+        2.0,
+        2.8,
+        5.0,
+        -40.0,
+        40.0
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -131,8 +327,36 @@
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
+      "column": "aqi",
+      "station": "新營",
+      "n_points": 5,
+      "start_time": "2026-03-01 08:00",
+      "start_value": 61.0,
+      "end_time": "2026-03-01 12:00",
+      "end_value": 64.0,
+      "net_delta": 3.0,
       "direction": "上升",
-      "pollutant": "aqi"
+      "mean": 62.4,
+      "min": 61.0,
+      "max": 64.0,
+      "key_values": [
+        61.0,
+        64.0
+      ],
+      "supporting_values": [
+        61.0,
+        61.0,
+        62.0,
+        64.0,
+        64.0,
+        3.0,
+        3.0,
+        62.4,
+        5.0,
+        4.92,
+        4.92
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -148,8 +372,36 @@
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
+      "column": "pm2_5",
+      "station": "屏東",
+      "n_points": 5,
+      "start_time": "2026-03-01 08:00",
+      "start_value": 9.0,
+      "end_time": "2026-03-01 12:00",
+      "end_value": 19.0,
+      "net_delta": 10.0,
       "direction": "上升",
-      "pollutant": "pm2_5"
+      "mean": 13.6,
+      "min": 9.0,
+      "max": 19.0,
+      "key_values": [
+        9.0,
+        19.0
+      ],
+      "supporting_values": [
+        9.0,
+        18.0,
+        12.0,
+        10.0,
+        19.0,
+        10.0,
+        10.0,
+        13.6,
+        5.0,
+        111.11,
+        111.11
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -165,8 +417,36 @@
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
+      "column": "o3",
+      "station": "宜蘭",
+      "n_points": 5,
+      "start_time": "2026-03-01 08:00",
+      "start_value": 31.0,
+      "end_time": "2026-03-01 12:00",
+      "end_value": 44.0,
+      "net_delta": 13.0,
       "direction": "上升",
-      "pollutant": "o3"
+      "mean": 36.6,
+      "min": 31.0,
+      "max": 44.0,
+      "key_values": [
+        31.0,
+        44.0
+      ],
+      "supporting_values": [
+        31.0,
+        32.0,
+        36.0,
+        40.0,
+        44.0,
+        13.0,
+        13.0,
+        36.6,
+        5.0,
+        41.94,
+        41.94
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -182,8 +462,36 @@
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
-      "direction": "上升",
-      "pollutant": "pm2_5"
+      "column": "pm2_5",
+      "station": "中壢",
+      "n_points": 5,
+      "start_time": "2026-03-01 08:00",
+      "start_value": 9.0,
+      "end_time": "2026-03-01 12:00",
+      "end_value": 7.0,
+      "net_delta": -2.0,
+      "direction": "下降",
+      "mean": 8.2,
+      "min": 7.0,
+      "max": 10.0,
+      "key_values": [
+        9.0,
+        7.0
+      ],
+      "supporting_values": [
+        9.0,
+        7.0,
+        8.0,
+        10.0,
+        7.0,
+        -2.0,
+        2.0,
+        8.2,
+        5.0,
+        -22.22,
+        22.22
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -199,8 +507,36 @@
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
+      "column": "pm10",
+      "station": "新竹",
+      "n_points": 5,
+      "start_time": "2026-03-01 08:00",
+      "start_value": 6.0,
+      "end_time": "2026-03-01 12:00",
+      "end_value": 12.0,
+      "net_delta": 6.0,
       "direction": "上升",
-      "pollutant": "pm10"
+      "mean": 8.2,
+      "min": 5.0,
+      "max": 12.0,
+      "key_values": [
+        6.0,
+        12.0
+      ],
+      "supporting_values": [
+        6.0,
+        5.0,
+        6.0,
+        12.0,
+        12.0,
+        6.0,
+        6.0,
+        8.2,
+        5.0,
+        100.0,
+        100.0
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -216,8 +552,36 @@
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
-      "direction": "上升",
-      "pollutant": "aqi"
+      "column": "aqi",
+      "station": "苗栗",
+      "n_points": 5,
+      "start_time": "2026-03-01 08:00",
+      "start_value": 35.0,
+      "end_time": "2026-03-01 12:00",
+      "end_value": 27.0,
+      "net_delta": -8.0,
+      "direction": "下降",
+      "mean": 30.6,
+      "min": 27.0,
+      "max": 35.0,
+      "key_values": [
+        35.0,
+        27.0
+      ],
+      "supporting_values": [
+        35.0,
+        33.0,
+        31.0,
+        27.0,
+        27.0,
+        -8.0,
+        8.0,
+        30.6,
+        5.0,
+        -22.86,
+        22.86
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -233,8 +597,36 @@
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
-      "direction": "上升",
-      "pollutant": "pm2_5"
+      "column": "pm2_5",
+      "station": "嘉義",
+      "n_points": 5,
+      "start_time": "2026-03-01 08:00",
+      "start_value": 24.0,
+      "end_time": "2026-03-01 12:00",
+      "end_value": 13.0,
+      "net_delta": -11.0,
+      "direction": "下降",
+      "mean": 18.0,
+      "min": 13.0,
+      "max": 24.0,
+      "key_values": [
+        24.0,
+        13.0
+      ],
+      "supporting_values": [
+        24.0,
+        18.0,
+        20.0,
+        15.0,
+        13.0,
+        -11.0,
+        11.0,
+        18.0,
+        5.0,
+        -45.83,
+        45.83
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -250,8 +642,36 @@
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
-      "direction": "上升",
-      "pollutant": "pm2_5"
+      "column": "pm2_5",
+      "station": "埔里",
+      "n_points": 5,
+      "start_time": "2026-03-01 08:00",
+      "start_value": 7.0,
+      "end_time": "2026-03-01 12:00",
+      "end_value": 7.0,
+      "net_delta": 0.0,
+      "direction": "平穩",
+      "mean": 7.4,
+      "min": 6.0,
+      "max": 9.0,
+      "key_values": [
+        7.0,
+        7.0
+      ],
+      "supporting_values": [
+        7.0,
+        8.0,
+        9.0,
+        6.0,
+        7.0,
+        0.0,
+        0.0,
+        7.4,
+        5.0,
+        0.0,
+        0.0
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -268,11 +688,44 @@
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
-      "ranked_stations": [
-        "西屯",
-        "忠明"
+      "column": "pm2_5",
+      "shared_timestamps": 5,
+      "ranking": [
+        {
+          "station": "西屯",
+          "mean": 7.0,
+          "max": 10.0,
+          "min": 4.0
+        },
+        {
+          "station": "忠明",
+          "mean": 6.6,
+          "max": 8.0,
+          "min": 5.0
+        }
       ],
-      "pollutant": "pm2_5"
+      "max_mean_diff": 0.4,
+      "key_values": [
+        7.0,
+        6.6
+      ],
+      "supporting_values": [
+        5.0,
+        4.0,
+        7.0,
+        10.0,
+        7.0,
+        7.0,
+        7.0,
+        8.0,
+        6.0,
+        5.0,
+        7.0,
+        7.0,
+        6.6,
+        0.4
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -289,11 +742,44 @@
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
-      "ranked_stations": [
-        "板橋",
-        "萬華"
+      "column": "aqi",
+      "shared_timestamps": 5,
+      "ranking": [
+        {
+          "station": "萬華",
+          "mean": 38.0,
+          "max": 52.0,
+          "min": 26.0
+        },
+        {
+          "station": "板橋",
+          "mean": 31.2,
+          "max": 36.0,
+          "min": 27.0
+        }
       ],
-      "pollutant": "aqi"
+      "max_mean_diff": 6.8,
+      "key_values": [
+        38.0,
+        31.2
+      ],
+      "supporting_values": [
+        5.0,
+        31.0,
+        31.0,
+        31.0,
+        36.0,
+        27.0,
+        31.2,
+        40.0,
+        36.0,
+        52.0,
+        36.0,
+        26.0,
+        38.0,
+        6.8
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -310,11 +796,44 @@
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
-      "ranked_stations": [
-        "前金",
-        "小港"
+      "column": "pm10",
+      "shared_timestamps": 5,
+      "ranking": [
+        {
+          "station": "小港",
+          "mean": 20.8,
+          "max": 24.0,
+          "min": 19.0
+        },
+        {
+          "station": "前金",
+          "mean": 17.4,
+          "max": 21.0,
+          "min": 12.0
+        }
       ],
-      "pollutant": "pm10"
+      "max_mean_diff": 3.4,
+      "key_values": [
+        20.8,
+        17.4
+      ],
+      "supporting_values": [
+        5.0,
+        19.0,
+        20.0,
+        15.0,
+        12.0,
+        21.0,
+        17.4,
+        21.0,
+        24.0,
+        19.0,
+        19.0,
+        21.0,
+        20.8,
+        3.4
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -331,11 +850,44 @@
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
-      "ranked_stations": [
-        "桃園",
-        "中壢"
+      "column": "pm2_5",
+      "shared_timestamps": 5,
+      "ranking": [
+        {
+          "station": "中壢",
+          "mean": 8.2,
+          "max": 10.0,
+          "min": 7.0
+        },
+        {
+          "station": "桃園",
+          "mean": 1.8,
+          "max": 4.0,
+          "min": 0.0
+        }
       ],
-      "pollutant": "pm2_5"
+      "max_mean_diff": 6.4,
+      "key_values": [
+        8.2,
+        1.8
+      ],
+      "supporting_values": [
+        5.0,
+        0.0,
+        1.0,
+        2.0,
+        2.0,
+        4.0,
+        1.8,
+        9.0,
+        7.0,
+        8.0,
+        10.0,
+        7.0,
+        8.2,
+        6.4
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -352,11 +904,44 @@
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
-      "ranked_stations": [
-        "安南",
-        "新營"
+      "column": "aqi",
+      "shared_timestamps": 5,
+      "ranking": [
+        {
+          "station": "安南",
+          "mean": 78.6,
+          "max": 81.0,
+          "min": 76.0
+        },
+        {
+          "station": "新營",
+          "mean": 62.4,
+          "max": 64.0,
+          "min": 61.0
+        }
       ],
-      "pollutant": "aqi"
+      "max_mean_diff": 16.2,
+      "key_values": [
+        78.6,
+        62.4
+      ],
+      "supporting_values": [
+        5.0,
+        77.0,
+        78.0,
+        81.0,
+        81.0,
+        76.0,
+        78.6,
+        61.0,
+        61.0,
+        62.0,
+        64.0,
+        64.0,
+        62.4,
+        16.2
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -373,11 +958,44 @@
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
-      "ranked_stations": [
-        "基隆",
-        "汐止"
+      "column": "pm2_5",
+      "shared_timestamps": 5,
+      "ranking": [
+        {
+          "station": "汐止",
+          "mean": 4.2,
+          "max": 6.0,
+          "min": 2.0
+        },
+        {
+          "station": "基隆",
+          "mean": 2.2,
+          "max": 4.0,
+          "min": 0.0
+        }
       ],
-      "pollutant": "pm2_5"
+      "max_mean_diff": 2.0,
+      "key_values": [
+        4.2,
+        2.2
+      ],
+      "supporting_values": [
+        5.0,
+        3.0,
+        1.0,
+        4.0,
+        3.0,
+        0.0,
+        2.2,
+        6.0,
+        2.0,
+        3.0,
+        6.0,
+        4.0,
+        4.2,
+        2.0
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -394,11 +1012,44 @@
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
-      "ranked_stations": [
-        "花蓮",
-        "臺東"
+      "column": "aqi",
+      "shared_timestamps": 5,
+      "ranking": [
+        {
+          "station": "臺東",
+          "mean": 29.4,
+          "max": 30.0,
+          "min": 29.0
+        },
+        {
+          "station": "花蓮",
+          "mean": 24.2,
+          "max": 25.0,
+          "min": 24.0
+        }
       ],
-      "pollutant": "aqi"
+      "max_mean_diff": 5.2,
+      "key_values": [
+        29.4,
+        24.2
+      ],
+      "supporting_values": [
+        5.0,
+        24.0,
+        24.0,
+        24.0,
+        24.0,
+        25.0,
+        24.2,
+        30.0,
+        30.0,
+        29.0,
+        29.0,
+        29.0,
+        29.4,
+        5.2
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -415,11 +1066,44 @@
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
-      "ranked_stations": [
-        "新竹",
-        "頭份"
+      "column": "no2",
+      "shared_timestamps": 5,
+      "ranking": [
+        {
+          "station": "新竹",
+          "mean": 8.0,
+          "max": 9.0,
+          "min": 7.0
+        },
+        {
+          "station": "頭份",
+          "mean": 6.0,
+          "max": 7.0,
+          "min": 5.0
+        }
       ],
-      "pollutant": "no2"
+      "max_mean_diff": 2.0,
+      "key_values": [
+        8.0,
+        6.0
+      ],
+      "supporting_values": [
+        5.0,
+        8.0,
+        9.0,
+        7.0,
+        8.0,
+        8.0,
+        8.0,
+        7.0,
+        6.0,
+        6.0,
+        6.0,
+        5.0,
+        6.0,
+        2.0
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -436,11 +1120,44 @@
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
-      "ranked_stations": [
-        "彰化",
-        "二林"
+      "column": "pm2_5",
+      "shared_timestamps": 5,
+      "ranking": [
+        {
+          "station": "二林",
+          "mean": 13.8,
+          "max": 22.0,
+          "min": 10.0
+        },
+        {
+          "station": "彰化",
+          "mean": 7.6,
+          "max": 9.0,
+          "min": 7.0
+        }
       ],
-      "pollutant": "pm2_5"
+      "max_mean_diff": 6.2,
+      "key_values": [
+        13.8,
+        7.6
+      ],
+      "supporting_values": [
+        5.0,
+        7.0,
+        7.0,
+        8.0,
+        7.0,
+        9.0,
+        7.6,
+        14.0,
+        11.0,
+        10.0,
+        12.0,
+        22.0,
+        13.8,
+        6.2
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -457,11 +1174,44 @@
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
-      "ranked_stations": [
-        "南投",
-        "竹山"
+      "column": "aqi",
+      "shared_timestamps": 5,
+      "ranking": [
+        {
+          "station": "竹山",
+          "mean": 64.4,
+          "max": 68.0,
+          "min": 58.0
+        },
+        {
+          "station": "南投",
+          "mean": 58.4,
+          "max": 60.0,
+          "min": 58.0
+        }
       ],
-      "pollutant": "aqi"
+      "max_mean_diff": 6.0,
+      "key_values": [
+        64.4,
+        58.4
+      ],
+      "supporting_values": [
+        5.0,
+        60.0,
+        58.0,
+        58.0,
+        58.0,
+        58.0,
+        58.4,
+        67.0,
+        68.0,
+        67.0,
+        62.0,
+        58.0,
+        64.4,
+        6.0
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -478,11 +1228,44 @@
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
-      "ranked_stations": [
-        "嘉義",
-        "朴子"
+      "column": "pm10",
+      "shared_timestamps": 5,
+      "ranking": [
+        {
+          "station": "嘉義",
+          "mean": 26.2,
+          "max": 31.0,
+          "min": 21.0
+        },
+        {
+          "station": "朴子",
+          "mean": 19.2,
+          "max": 28.0,
+          "min": 14.0
+        }
       ],
-      "pollutant": "pm10"
+      "max_mean_diff": 7.0,
+      "key_values": [
+        26.2,
+        19.2
+      ],
+      "supporting_values": [
+        5.0,
+        27.0,
+        25.0,
+        31.0,
+        27.0,
+        21.0,
+        26.2,
+        14.0,
+        17.0,
+        18.0,
+        19.0,
+        28.0,
+        19.2,
+        7.0
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -499,11 +1282,44 @@
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
-      "ranked_stations": [
-        "屏東",
-        "潮州"
+      "column": "o3",
+      "shared_timestamps": 5,
+      "ranking": [
+        {
+          "station": "屏東",
+          "mean": 28.6,
+          "max": 53.0,
+          "min": 9.0
+        },
+        {
+          "station": "潮州",
+          "mean": 28.2,
+          "max": 60.0,
+          "min": 3.0
+        }
       ],
-      "pollutant": "o3"
+      "max_mean_diff": 0.4,
+      "key_values": [
+        28.6,
+        28.2
+      ],
+      "supporting_values": [
+        5.0,
+        9.0,
+        15.0,
+        24.0,
+        42.0,
+        53.0,
+        28.6,
+        3.0,
+        12.0,
+        25.0,
+        41.0,
+        60.0,
+        28.2,
+        0.4
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -520,11 +1336,44 @@
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
-      "ranked_stations": [
-        "宜蘭",
-        "冬山"
+      "column": "pm2_5",
+      "shared_timestamps": 5,
+      "ranking": [
+        {
+          "station": "宜蘭",
+          "mean": 6.8,
+          "max": 9.0,
+          "min": 5.0
+        },
+        {
+          "station": "冬山",
+          "mean": 5.0,
+          "max": 7.0,
+          "min": 3.0
+        }
       ],
-      "pollutant": "pm2_5"
+      "max_mean_diff": 1.8,
+      "key_values": [
+        6.8,
+        5.0
+      ],
+      "supporting_values": [
+        5.0,
+        6.0,
+        7.0,
+        7.0,
+        5.0,
+        9.0,
+        6.8,
+        5.0,
+        3.0,
+        4.0,
+        6.0,
+        7.0,
+        5.0,
+        1.8
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -541,11 +1390,44 @@
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
-      "ranked_stations": [
-        "士林",
-        "大同"
+      "column": "co",
+      "shared_timestamps": 5,
+      "ranking": [
+        {
+          "station": "大同",
+          "mean": 0.474,
+          "max": 0.54,
+          "min": 0.43
+        },
+        {
+          "station": "士林",
+          "mean": 0.21,
+          "max": 0.22,
+          "min": 0.2
+        }
       ],
-      "pollutant": "co"
+      "max_mean_diff": 0.264,
+      "key_values": [
+        0.474,
+        0.21
+      ],
+      "supporting_values": [
+        5.0,
+        0.21,
+        0.21,
+        0.22,
+        0.21,
+        0.2,
+        0.21,
+        0.54,
+        0.43,
+        0.45,
+        0.48,
+        0.47,
+        0.474,
+        0.264
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -562,11 +1444,44 @@
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
-      "ranked_stations": [
-        "楠梓",
-        "左營"
+      "column": "aqi",
+      "shared_timestamps": 5,
+      "ranking": [
+        {
+          "station": "楠梓",
+          "mean": 66.0,
+          "max": 70.0,
+          "min": 61.0
+        },
+        {
+          "station": "左營",
+          "mean": 60.4,
+          "max": 64.0,
+          "min": 57.0
+        }
       ],
-      "pollutant": "aqi"
+      "max_mean_diff": 5.6,
+      "key_values": [
+        66.0,
+        60.4
+      ],
+      "supporting_values": [
+        5.0,
+        70.0,
+        69.0,
+        66.0,
+        64.0,
+        61.0,
+        66.0,
+        64.0,
+        63.0,
+        60.0,
+        58.0,
+        57.0,
+        60.4,
+        5.6
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -583,8 +1498,42 @@
     "expected_abstention_reason": null,
     "ground_truth": {
       "station": "西屯",
-      "pollutant": "aqi",
-      "time": "2026-03-01 10:00"
+      "time": "2026-03-01 10:00",
+      "key_columns": [
+        "aqi"
+      ],
+      "aqi": 31.0,
+      "status": "良好",
+      "main_pollutant": null,
+      "values": {
+        "aqi": 31.0,
+        "so2": 1.0,
+        "co": 0.3,
+        "o3": 14.0,
+        "o3_8hr": 15.0,
+        "pm10": 9.0,
+        "pm2_5": 10.0,
+        "no2": 11.0,
+        "wind_speed": 0.5,
+        "wind_direction": 351.0
+      },
+      "data_missing": false,
+      "key_values": [
+        31.0
+      ],
+      "supporting_values": [
+        31.0,
+        1.0,
+        0.3,
+        14.0,
+        15.0,
+        9.0,
+        10.0,
+        11.0,
+        0.5,
+        351.0
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -601,8 +1550,42 @@
     "expected_abstention_reason": null,
     "ground_truth": {
       "station": "忠明",
-      "pollutant": "aqi",
-      "time": "2026-03-01 10:00"
+      "time": "2026-03-01 10:00",
+      "key_columns": [
+        "aqi"
+      ],
+      "aqi": 33.0,
+      "status": "良好",
+      "main_pollutant": null,
+      "values": {
+        "aqi": 33.0,
+        "so2": 1.7,
+        "co": 0.35,
+        "o3": 17.0,
+        "o3_8hr": 17.0,
+        "pm10": 10.0,
+        "pm2_5": 5.0,
+        "no2": 12.0,
+        "wind_speed": 0.8,
+        "wind_direction": 177.0
+      },
+      "data_missing": false,
+      "key_values": [
+        33.0
+      ],
+      "supporting_values": [
+        33.0,
+        1.7,
+        0.35,
+        17.0,
+        17.0,
+        10.0,
+        5.0,
+        12.0,
+        0.8,
+        177.0
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -619,8 +1602,42 @@
     "expected_abstention_reason": null,
     "ground_truth": {
       "station": "古亭",
-      "pollutant": "pm2_5",
-      "time": "2026-03-01 10:00"
+      "time": "2026-03-01 10:00",
+      "key_columns": [
+        "pm2_5"
+      ],
+      "aqi": 29.0,
+      "status": "良好",
+      "main_pollutant": null,
+      "values": {
+        "aqi": 29.0,
+        "so2": 1.2,
+        "co": 0.27,
+        "o3": 30.0,
+        "o3_8hr": 31.0,
+        "pm10": 9.0,
+        "pm2_5": 5.0,
+        "no2": 10.0,
+        "wind_speed": 0.4,
+        "wind_direction": 53.0
+      },
+      "data_missing": false,
+      "key_values": [
+        5.0
+      ],
+      "supporting_values": [
+        29.0,
+        1.2,
+        0.27,
+        30.0,
+        31.0,
+        9.0,
+        5.0,
+        10.0,
+        0.4,
+        53.0
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -637,8 +1654,41 @@
     "expected_abstention_reason": null,
     "ground_truth": {
       "station": "小港",
-      "pollutant": "aqi",
-      "time": "2026-03-01 10:00"
+      "time": "2026-03-01 10:00",
+      "key_columns": [
+        "aqi"
+      ],
+      "aqi": 55.0,
+      "status": "普通",
+      "main_pollutant": "細懸浮微粒",
+      "values": {
+        "aqi": 55.0,
+        "so2": 3.7,
+        "co": 0.3,
+        "o3": 21.0,
+        "o3_8hr": 15.0,
+        "pm10": 19.0,
+        "pm2_5": 9.0,
+        "no2": null,
+        "wind_speed": 2.6,
+        "wind_direction": 264.0
+      },
+      "data_missing": false,
+      "key_values": [
+        55.0
+      ],
+      "supporting_values": [
+        55.0,
+        3.7,
+        0.3,
+        21.0,
+        15.0,
+        19.0,
+        9.0,
+        2.6,
+        264.0
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -655,8 +1705,42 @@
     "expected_abstention_reason": null,
     "ground_truth": {
       "station": "新竹",
-      "pollutant": "o3",
-      "time": "2026-03-01 10:00"
+      "time": "2026-03-01 10:00",
+      "key_columns": [
+        "o3_8hr"
+      ],
+      "aqi": 18.0,
+      "status": "良好",
+      "main_pollutant": null,
+      "values": {
+        "aqi": 18.0,
+        "so2": 0.8,
+        "co": 0.29,
+        "o3": 20.0,
+        "o3_8hr": 13.0,
+        "pm10": 6.0,
+        "pm2_5": 4.0,
+        "no2": 7.0,
+        "wind_speed": 0.4,
+        "wind_direction": 134.0
+      },
+      "data_missing": false,
+      "key_values": [
+        13.0
+      ],
+      "supporting_values": [
+        18.0,
+        0.8,
+        0.29,
+        20.0,
+        13.0,
+        6.0,
+        4.0,
+        7.0,
+        0.4,
+        134.0
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -673,8 +1757,44 @@
     "expected_abstention_reason": null,
     "ground_truth": {
       "station": "桃園",
-      "pollutant": "so2",
-      "time": "2026-03-01 10:00"
+      "time": "2026-03-01 10:00",
+      "key_columns": [
+        "so2",
+        "no2"
+      ],
+      "aqi": 29.0,
+      "status": "良好",
+      "main_pollutant": null,
+      "values": {
+        "aqi": 29.0,
+        "so2": 0.5,
+        "co": 0.29,
+        "o3": 32.0,
+        "o3_8hr": 31.0,
+        "pm10": 3.0,
+        "pm2_5": 2.0,
+        "no2": 8.0,
+        "wind_speed": 1.4,
+        "wind_direction": 94.0
+      },
+      "data_missing": false,
+      "key_values": [
+        0.5,
+        8.0
+      ],
+      "supporting_values": [
+        29.0,
+        0.5,
+        0.29,
+        32.0,
+        31.0,
+        3.0,
+        2.0,
+        8.0,
+        1.4,
+        94.0
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -691,8 +1811,42 @@
     "expected_abstention_reason": null,
     "ground_truth": {
       "station": "善化",
-      "pollutant": "aqi",
-      "time": "2026-03-01 10:00"
+      "time": "2026-03-01 10:00",
+      "key_columns": [
+        "aqi"
+      ],
+      "aqi": 80.0,
+      "status": "普通",
+      "main_pollutant": "細懸浮微粒",
+      "values": {
+        "aqi": 80.0,
+        "so2": 2.0,
+        "co": 0.29,
+        "o3": 19.0,
+        "o3_8hr": 12.0,
+        "pm10": 39.0,
+        "pm2_5": 23.0,
+        "no2": 6.0,
+        "wind_speed": 1.1,
+        "wind_direction": 224.0
+      },
+      "data_missing": false,
+      "key_values": [
+        80.0
+      ],
+      "supporting_values": [
+        80.0,
+        2.0,
+        0.29,
+        19.0,
+        12.0,
+        39.0,
+        23.0,
+        6.0,
+        1.1,
+        224.0
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -709,8 +1863,42 @@
     "expected_abstention_reason": null,
     "ground_truth": {
       "station": "彰化",
-      "pollutant": "pm10",
-      "time": "2026-03-01 10:00"
+      "time": "2026-03-01 10:00",
+      "key_columns": [
+        "pm10"
+      ],
+      "aqi": 35.0,
+      "status": "良好",
+      "main_pollutant": null,
+      "values": {
+        "aqi": 35.0,
+        "so2": 1.4,
+        "co": 0.34,
+        "o3": 20.0,
+        "o3_8hr": 18.0,
+        "pm10": 11.0,
+        "pm2_5": 8.0,
+        "no2": 9.0,
+        "wind_speed": 1.5,
+        "wind_direction": 348.0
+      },
+      "data_missing": false,
+      "key_values": [
+        11.0
+      ],
+      "supporting_values": [
+        35.0,
+        1.4,
+        0.34,
+        20.0,
+        18.0,
+        11.0,
+        8.0,
+        9.0,
+        1.5,
+        348.0
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -727,8 +1915,42 @@
     "expected_abstention_reason": null,
     "ground_truth": {
       "station": "花蓮",
-      "pollutant": "aqi",
-      "time": "2026-03-01 10:00"
+      "time": "2026-03-01 10:00",
+      "key_columns": [
+        "aqi"
+      ],
+      "aqi": 24.0,
+      "status": "良好",
+      "main_pollutant": null,
+      "values": {
+        "aqi": 24.0,
+        "so2": 0.0,
+        "co": 0.22,
+        "o3": 25.0,
+        "o3_8hr": 26.0,
+        "pm10": 7.0,
+        "pm2_5": 0.0,
+        "no2": 2.0,
+        "wind_speed": 2.4,
+        "wind_direction": 228.0
+      },
+      "data_missing": false,
+      "key_values": [
+        24.0
+      ],
+      "supporting_values": [
+        24.0,
+        0.0,
+        0.22,
+        25.0,
+        26.0,
+        7.0,
+        0.0,
+        2.0,
+        2.4,
+        228.0
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -745,8 +1967,42 @@
     "expected_abstention_reason": null,
     "ground_truth": {
       "station": "恆春",
-      "pollutant": "pm2_5",
-      "time": "2026-03-01 10:00"
+      "time": "2026-03-01 10:00",
+      "key_columns": [
+        "pm2_5"
+      ],
+      "aqi": 39.0,
+      "status": "良好",
+      "main_pollutant": null,
+      "values": {
+        "aqi": 39.0,
+        "so2": 1.0,
+        "co": 0.16,
+        "o3": 42.0,
+        "o3_8hr": 42.0,
+        "pm10": 6.0,
+        "pm2_5": 0.0,
+        "no2": 0.0,
+        "wind_speed": 5.9,
+        "wind_direction": 38.0
+      },
+      "data_missing": false,
+      "key_values": [
+        0.0
+      ],
+      "supporting_values": [
+        39.0,
+        1.0,
+        0.16,
+        42.0,
+        42.0,
+        6.0,
+        0.0,
+        0.0,
+        5.9,
+        38.0
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -763,16 +2019,50 @@
     "expected_abstention_reason": null,
     "ground_truth": {
       "station": "淡水",
-      "pollutant": "aqi",
-      "time": "2026-03-01 10:00"
+      "time": "2026-03-01 10:00",
+      "key_columns": [
+        "aqi"
+      ],
+      "aqi": 31.0,
+      "status": "良好",
+      "main_pollutant": null,
+      "values": {
+        "aqi": 31.0,
+        "so2": 0.8,
+        "co": 0.17,
+        "o3": 42.0,
+        "o3_8hr": 33.0,
+        "pm10": 0.0,
+        "pm2_5": 2.0,
+        "no2": 1.0,
+        "wind_speed": 3.1,
+        "wind_direction": 140.0
+      },
+      "data_missing": false,
+      "key_values": [
+        31.0
+      ],
+      "supporting_values": [
+        31.0,
+        0.8,
+        0.17,
+        42.0,
+        33.0,
+        0.0,
+        2.0,
+        1.0,
+        3.1,
+        140.0
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
     "id": 42,
     "category": "interpretation",
-    "query": "嘉義阿里山站 2026-03-01 10:00 的國家公園空氣品質狀況？",
+    "query": "新港測站 2026-03-01 10:00 的空氣品質狀況與等級？",
     "target_stations": [
-      "阿里山"
+      "新港"
     ],
     "pollutant": "aqi",
     "time_start": "2026-03-01 10:00",
@@ -780,9 +2070,43 @@
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
-      "station": "阿里山",
-      "pollutant": "aqi",
-      "time": "2026-03-01 10:00"
+      "station": "新港",
+      "time": "2026-03-01 10:00",
+      "key_columns": [
+        "aqi"
+      ],
+      "aqi": 56.0,
+      "status": "普通",
+      "main_pollutant": "細懸浮微粒",
+      "values": {
+        "aqi": 56.0,
+        "so2": 1.7,
+        "co": 0.3,
+        "o3": 22.0,
+        "o3_8hr": 15.0,
+        "pm10": 21.0,
+        "pm2_5": 16.0,
+        "no2": 7.0,
+        "wind_speed": 1.6,
+        "wind_direction": 323.0
+      },
+      "data_missing": false,
+      "key_values": [
+        56.0
+      ],
+      "supporting_values": [
+        56.0,
+        1.7,
+        0.3,
+        22.0,
+        15.0,
+        21.0,
+        16.0,
+        7.0,
+        1.6,
+        323.0
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -799,8 +2123,42 @@
     "expected_abstention_reason": null,
     "ground_truth": {
       "station": "竹山",
-      "pollutant": "aqi",
-      "time": "2026-03-01 10:00"
+      "time": "2026-03-01 10:00",
+      "key_columns": [
+        "aqi"
+      ],
+      "aqi": 67.0,
+      "status": "普通",
+      "main_pollutant": "細懸浮微粒",
+      "values": {
+        "aqi": 67.0,
+        "so2": 1.3,
+        "co": 0.29,
+        "o3": 11.0,
+        "o3_8hr": 9.0,
+        "pm10": 17.0,
+        "pm2_5": 17.0,
+        "no2": 7.0,
+        "wind_speed": 0.6,
+        "wind_direction": 62.0
+      },
+      "data_missing": false,
+      "key_values": [
+        67.0
+      ],
+      "supporting_values": [
+        67.0,
+        1.3,
+        0.29,
+        11.0,
+        9.0,
+        17.0,
+        17.0,
+        7.0,
+        0.6,
+        62.0
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -817,8 +2175,42 @@
     "expected_abstention_reason": null,
     "ground_truth": {
       "station": "新莊",
-      "pollutant": "pm2_5",
-      "time": "2026-03-01 10:00"
+      "time": "2026-03-01 10:00",
+      "key_columns": [
+        "pm2_5"
+      ],
+      "aqi": 33.0,
+      "status": "良好",
+      "main_pollutant": null,
+      "values": {
+        "aqi": 33.0,
+        "so2": 0.9,
+        "co": 0.27,
+        "o3": 27.0,
+        "o3_8hr": 29.0,
+        "pm10": 10.0,
+        "pm2_5": 2.0,
+        "no2": 14.0,
+        "wind_speed": 3.3,
+        "wind_direction": 23.0
+      },
+      "data_missing": false,
+      "key_values": [
+        2.0
+      ],
+      "supporting_values": [
+        33.0,
+        0.9,
+        0.27,
+        27.0,
+        29.0,
+        10.0,
+        2.0,
+        14.0,
+        3.3,
+        23.0
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {
@@ -835,8 +2227,42 @@
     "expected_abstention_reason": null,
     "ground_truth": {
       "station": "基隆",
-      "pollutant": "aqi",
-      "time": "2026-03-01 10:00"
+      "time": "2026-03-01 10:00",
+      "key_columns": [
+        "aqi"
+      ],
+      "aqi": 23.0,
+      "status": "良好",
+      "main_pollutant": null,
+      "values": {
+        "aqi": 23.0,
+        "so2": 0.9,
+        "co": 0.23,
+        "o3": 37.0,
+        "o3_8hr": 25.0,
+        "pm10": 3.0,
+        "pm2_5": 4.0,
+        "no2": 2.0,
+        "wind_speed": 0.2,
+        "wind_direction": 320.0
+      },
+      "data_missing": false,
+      "key_values": [
+        23.0
+      ],
+      "supporting_values": [
+        23.0,
+        0.9,
+        0.23,
+        37.0,
+        25.0,
+        3.0,
+        4.0,
+        2.0,
+        0.2,
+        320.0
+      ],
+      "source": "aqi_2026_clean.csv"
     }
   },
   {

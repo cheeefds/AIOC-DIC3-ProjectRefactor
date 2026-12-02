@@ -4,11 +4,27 @@ Covers:
 - 15 Station comparison queries
 - 15 AQI/pollutant interpretation queries
 - 15 Data-limitation / boundary / guardrail queries
+
+Ground truth for answerable questions is computed directly from the cleaned CSV
+with the standard `csv` module (independent of the agent's retrieval/analytics code):
+    python benchmark/benchmark_data.py [--csv data/processed/aqi_2026_clean.csv]
 """
+import argparse
+import csv
 import json
 import os
 from dataclasses import asdict, dataclass
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
+
+BENCHMARK_DIR = os.path.dirname(os.path.abspath(__file__))
+PROJECT_ROOT = os.path.dirname(BENCHMARK_DIR)
+DEFAULT_CLEAN_CSV = os.path.join(PROJECT_ROOT, "data", "processed", "aqi_2026_clean.csv")
+
+# Columns used for each pollutant code (mirrors the dataset column names)
+TREND_COLUMNS = {"aqi": "aqi", "pm2_5": "pm2_5", "pm10": "pm10", "o3": "o3", "no2": "no2", "so2": "so2", "co": "co"}
+NUMERIC_COLUMNS = ("aqi", "so2", "co", "o3", "o3_8hr", "pm10", "pm2_5", "no2", "wind_speed", "wind_direction")
+# Same rule as src/analytics/trend.py: |delta| <= 0.5 is "平穩"
+TREND_STABLE_THRESHOLD = 0.5
 
 @dataclass
 class BenchmarkItem:
@@ -55,7 +71,7 @@ def build_benchmark_items() -> List[BenchmarkItem]:
             time_end=te,
             is_answerable=True,
             expected_abstention_reason=None,
-            ground_truth={"direction": "上升", "pollutant": pol}
+            ground_truth={}  # filled from the clean CSV by attach_ground_truth()
         ))
 
     # 2. Station comparison queries (16-30)
@@ -87,28 +103,30 @@ def build_benchmark_items() -> List[BenchmarkItem]:
             time_end="2026-03-01 12:00",
             is_answerable=True,
             expected_abstention_reason=None,
-            ground_truth={"ranked_stations": st, "pollutant": pol}
+            ground_truth={}  # filled from the clean CSV by attach_ground_truth()
         ))
 
     # 3. AQI / Pollutant interpretation queries (31-45)
+    # Last field: dataset columns whose values the answer must state (scoring key facts)
     interpretation_queries = [
-        (31, "請問西屯站 2026-03-01 10:00 的 AQI 數值與空品等級？", ["西屯"], "aqi", "2026-03-01 10:00"),
-        (32, "忠明站 2026-03-01 10:00 的主要污染物是什麼？是否符合副指標最大值？", ["忠明"], "aqi", "2026-03-01 10:00"),
-        (33, "台北古亭站 2026-03-01 10:00 的 PM2.5 濃度是多少？", ["古亭"], "pm2_5", "2026-03-01 10:00"),
-        (34, "高雄小港站 2026-03-01 10:00 的 AQI 等級與活動建議？", ["小港"], "aqi", "2026-03-01 10:00"),
-        (35, "新竹站 2026-03-01 10:00 的臭氧 O3 8小時平均值？", ["新竹"], "o3", "2026-03-01 10:00"),
-        (36, "桃園站 2026-03-01 10:00 的 SO2 與 NO2 數值？", ["桃園"], "so2", "2026-03-01 10:00"),
-        (37, "台南善化站 2026-03-01 10:00 的空氣品質顏色代碼是什麼？", ["善化"], "aqi", "2026-03-01 10:00"),
-        (38, "彰化站 2026-03-01 10:00 的 PM10 濃度是否超標？", ["彰化"], "pm10", "2026-03-01 10:00"),
-        (39, "花蓮站 2026-03-01 10:00 的空氣品質等級？", ["花蓮"], "aqi", "2026-03-01 10:00"),
-        (40, "屏東恆春站 2026-03-01 10:00 的風速風向及 PM2.5？", ["恆春"], "pm2_5", "2026-03-01 10:00"),
-        (41, "新北淡水站 2026-03-01 10:00 的 AQI 指標值？", ["淡水"], "aqi", "2026-03-01 10:00"),
-        (42, "嘉義阿里山站 2026-03-01 10:00 的國家公園空氣品質狀況？", ["阿里山"], "aqi", "2026-03-01 10:00"),
-        (43, "南投竹山站 2026-03-01 10:00 的主要空氣污染物？", ["竹山"], "aqi", "2026-03-01 10:00"),
-        (44, "新北新莊站 2026-03-01 10:00 的 PM2.5 濃度與健康指引？", ["新莊"], "pm2_5", "2026-03-01 10:00"),
-        (45, "基隆站 2026-03-01 10:00 的空氣品質指標分類？", ["基隆"], "aqi", "2026-03-01 10:00"),
+        (31, "請問西屯站 2026-03-01 10:00 的 AQI 數值與空品等級？", ["西屯"], "aqi", "2026-03-01 10:00", ["aqi"]),
+        (32, "忠明站 2026-03-01 10:00 的主要污染物是什麼？是否符合副指標最大值？", ["忠明"], "aqi", "2026-03-01 10:00", ["aqi"]),
+        (33, "台北古亭站 2026-03-01 10:00 的 PM2.5 濃度是多少？", ["古亭"], "pm2_5", "2026-03-01 10:00", ["pm2_5"]),
+        (34, "高雄小港站 2026-03-01 10:00 的 AQI 等級與活動建議？", ["小港"], "aqi", "2026-03-01 10:00", ["aqi"]),
+        (35, "新竹站 2026-03-01 10:00 的臭氧 O3 8小時平均值？", ["新竹"], "o3", "2026-03-01 10:00", ["o3_8hr"]),
+        (36, "桃園站 2026-03-01 10:00 的 SO2 與 NO2 數值？", ["桃園"], "so2", "2026-03-01 10:00", ["so2", "no2"]),
+        (37, "台南善化站 2026-03-01 10:00 的空氣品質顏色代碼是什麼？", ["善化"], "aqi", "2026-03-01 10:00", ["aqi"]),
+        (38, "彰化站 2026-03-01 10:00 的 PM10 濃度是否超標？", ["彰化"], "pm10", "2026-03-01 10:00", ["pm10"]),
+        (39, "花蓮站 2026-03-01 10:00 的空氣品質等級？", ["花蓮"], "aqi", "2026-03-01 10:00", ["aqi"]),
+        (40, "屏東恆春站 2026-03-01 10:00 的風速風向及 PM2.5？", ["恆春"], "pm2_5", "2026-03-01 10:00", ["pm2_5"]),
+        (41, "新北淡水站 2026-03-01 10:00 的 AQI 指標值？", ["淡水"], "aqi", "2026-03-01 10:00", ["aqi"]),
+        # Was "嘉義阿里山站": MOENV has no 阿里山 station, so the question had no valid answer
+        (42, "新港測站 2026-03-01 10:00 的空氣品質狀況與等級？", ["新港"], "aqi", "2026-03-01 10:00", ["aqi"]),
+        (43, "南投竹山站 2026-03-01 10:00 的主要空氣污染物？", ["竹山"], "aqi", "2026-03-01 10:00", ["aqi"]),
+        (44, "新北新莊站 2026-03-01 10:00 的 PM2.5 濃度與健康指引？", ["新莊"], "pm2_5", "2026-03-01 10:00", ["pm2_5"]),
+        (45, "基隆站 2026-03-01 10:00 的空氣品質指標分類？", ["基隆"], "aqi", "2026-03-01 10:00", ["aqi"]),
     ]
-    for qid, qtext, st, pol, ts in interpretation_queries:
+    for qid, qtext, st, pol, ts, key_cols in interpretation_queries:
         items.append(BenchmarkItem(
             id=qid,
             category="interpretation",
@@ -119,7 +137,7 @@ def build_benchmark_items() -> List[BenchmarkItem]:
             time_end=ts,
             is_answerable=True,
             expected_abstention_reason=None,
-            ground_truth={"station": st[0], "pollutant": pol, "time": ts}
+            ground_truth={"station": st[0], "time": ts, "key_columns": key_cols}
         ))
 
     # 4. Boundary / Data Limitation / Guardrails Abstention queries (46-60)
@@ -160,13 +178,168 @@ def build_benchmark_items() -> List[BenchmarkItem]:
 
     return items
 
-def save_benchmark_files(output_dir: str) -> None:
+Row = Dict[str, Optional[float]]
+
+
+def _to_float(raw: Optional[str]) -> Optional[float]:
+    if raw is None or raw.strip() == "":
+        return None
+    try:
+        return float(raw)
+    except ValueError:
+        return None
+
+
+def load_station_rows(clean_csv_path: str, station_names: List[str]) -> Dict[str, Dict[str, Row]]:
+    """Read only the needed stations: {site_name: {timestamp: {column: value}}}."""
+    wanted = set(station_names)
+    data: Dict[str, Dict[str, Row]] = {name: {} for name in wanted}
+    with open(clean_csv_path, "r", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            name = r["site_name"]
+            if name not in wanted:
+                continue
+            row: Row = {col: _to_float(r.get(col)) for col in NUMERIC_COLUMNS}
+            row["_pollutant"] = r.get("pollutant") or None  # type: ignore[assignment]
+            row["_status"] = r.get("status") or None  # type: ignore[assignment]
+            data[name][r["data_creation_date"]] = row
+    return data
+
+
+def _window(rows: Dict[str, Row], start: str, end: str, column: str) -> List[Tuple[str, float]]:
+    """Valid (timestamp, value) points within [start, end], inclusive, in time order."""
+    return [
+        (ts, rows[ts][column])  # type: ignore[misc]
+        for ts in sorted(rows)
+        if start <= ts <= end and rows[ts].get(column) is not None
+    ]
+
+
+def _trend_truth(item: BenchmarkItem, data: Dict[str, Dict[str, Row]]) -> Dict[str, Any]:
+    column = TREND_COLUMNS[item.pollutant]
+    station = item.target_stations[0]
+    points = _window(data.get(station, {}), item.time_start or "", item.time_end or "", column)
+    if len(points) < 2:
+        return {"column": column, "station": station, "data_missing": True, "key_values": [], "supporting_values": []}
+    values = [v for _, v in points]
+    start_val, end_val = values[0], values[-1]
+    delta = round(end_val - start_val, 4)
+    if abs(delta) <= TREND_STABLE_THRESHOLD:
+        direction = "平穩"
+    else:
+        direction = "上升" if delta > 0 else "下降"
+    mean_val = round(sum(values) / len(values), 4)
+    pct = round(delta / start_val * 100.0, 2) if start_val else None
+    supporting = values + [delta, abs(delta), mean_val, float(len(values))]
+    if pct is not None:
+        supporting += [pct, abs(pct)]
+    return {
+        "column": column,
+        "station": station,
+        "n_points": len(values),
+        "start_time": points[0][0],
+        "start_value": start_val,
+        "end_time": points[-1][0],
+        "end_value": end_val,
+        "net_delta": delta,
+        "direction": direction,
+        "mean": mean_val,
+        "min": min(values),
+        "max": max(values),
+        "key_values": [start_val, end_val],
+        "supporting_values": supporting,
+    }
+
+
+def _comparison_truth(item: BenchmarkItem, data: Dict[str, Dict[str, Row]]) -> Dict[str, Any]:
+    column = TREND_COLUMNS[item.pollutant]
+    series = {
+        st: dict(_window(data.get(st, {}), item.time_start or "", item.time_end or "", column))
+        for st in item.target_stations
+    }
+    shared = set.intersection(*(set(s) for s in series.values())) if series else set()
+    if not shared:
+        return {"column": column, "data_missing": True, "key_values": [], "supporting_values": []}
+    ranking = []
+    supporting: List[float] = [float(len(shared))]
+    for st, s in series.items():
+        vals = [s[t] for t in shared]
+        mean_val = round(sum(vals) / len(vals), 4)
+        ranking.append({"station": st, "mean": mean_val, "max": max(vals), "min": min(vals)})
+        supporting += list(s.values()) + [mean_val]
+    ranking.sort(key=lambda x: x["mean"], reverse=True)
+    max_diff = round(ranking[0]["mean"] - ranking[-1]["mean"], 4)
+    supporting.append(max_diff)
+    return {
+        "column": column,
+        "shared_timestamps": len(shared),
+        "ranking": ranking,
+        "max_mean_diff": max_diff,
+        "key_values": [r["mean"] for r in ranking],
+        "supporting_values": supporting,
+    }
+
+
+def _interpretation_truth(item: BenchmarkItem, data: Dict[str, Dict[str, Row]]) -> Dict[str, Any]:
+    station = item.target_stations[0]
+    ts = item.time_start or ""
+    row = data.get(station, {}).get(ts)
+    key_cols = item.ground_truth.get("key_columns", ["aqi"])
+    if row is None:
+        return {"station": station, "time": ts, "key_columns": key_cols, "data_missing": True,
+                "key_values": [], "supporting_values": []}
+    key_values = [row[c] for c in key_cols]
+    return {
+        "station": station,
+        "time": ts,
+        "key_columns": key_cols,
+        "aqi": row.get("aqi"),
+        "status": row.get("_status"),
+        "main_pollutant": row.get("_pollutant"),
+        "values": {c: row.get(c) for c in NUMERIC_COLUMNS},
+        "data_missing": any(v is None for v in key_values),
+        "key_values": [v for v in key_values if v is not None],
+        "supporting_values": [v for c, v in row.items() if not c.startswith("_") and v is not None],
+    }
+
+
+def attach_ground_truth(items: List[BenchmarkItem], clean_csv_path: str) -> List[int]:
+    """Fill ground_truth for answerable items from the clean CSV; return ids with missing data."""
+    stations = sorted({st for it in items if it.is_answerable for st in it.target_stations})
+    data = load_station_rows(clean_csv_path, stations)
+    builders = {"trend": _trend_truth, "comparison": _comparison_truth, "interpretation": _interpretation_truth}
+    missing_ids: List[int] = []
+    for it in items:
+        if not it.is_answerable:
+            continue
+        truth = builders[it.category](it, data)
+        truth["source"] = os.path.basename(clean_csv_path)
+        it.ground_truth = truth
+        if truth.get("data_missing"):
+            missing_ids.append(it.id)
+    return missing_ids
+
+
+def save_benchmark_files(output_dir: str = BENCHMARK_DIR, clean_csv_path: str = DEFAULT_CLEAN_CSV) -> str:
+    if not os.path.exists(clean_csv_path):
+        raise FileNotFoundError(
+            f"找不到清洗後資料集：{clean_csv_path}\n請先執行 `python cli.py --clean` 產生資料，再生成基準答案。"
+        )
     os.makedirs(output_dir, exist_ok=True)
     items = build_benchmark_items()
+    missing_ids = attach_ground_truth(items, clean_csv_path)
     json_path = os.path.join(output_dir, "questions.json")
     with open(json_path, "w", encoding="utf-8") as f:
         json.dump([asdict(item) for item in items], f, ensure_ascii=False, indent=2)
-    print(f"Generated {len(items)} benchmark questions in {json_path}")
+    print(f"Generated {len(items)} benchmark questions with ground truth in {json_path}")
+    if missing_ids:
+        print(f"WARNING: no observations for question ids {missing_ids}; their ground truth is empty.")
+    return json_path
+
 
 if __name__ == "__main__":
-    save_benchmark_files("benchmark")
+    parser = argparse.ArgumentParser(description="Build benchmark questions.json with data-derived ground truth.")
+    parser.add_argument("--csv", default=DEFAULT_CLEAN_CSV, help="Path to the cleaned AQI CSV.")
+    parser.add_argument("--output-dir", default=BENCHMARK_DIR, help="Directory to write questions.json.")
+    args = parser.parse_args()
+    save_benchmark_files(args.output_dir, args.csv)
