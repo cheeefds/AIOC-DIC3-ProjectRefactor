@@ -1,7 +1,7 @@
 """Spatial SiteId Recovery module.
 Attempts deterministic recovery of missing SiteId values using County and exact (Lon, Lat) coordinates.
 """
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple, Any
 from src.retrieval.stations import TAIWAN_AQI_STATIONS, StationMetadata
 
 # Build spatial lookup table: (County, round(lon, 4), round(lat, 4)) -> List[SiteId]

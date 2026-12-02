@@ -191,7 +191,7 @@ AIOC-DIC3-ProjectRefactor/
 │   └── evaluation_report.md      # 最新自動評估實驗報告
 ├── data/
 │   ├── raw/                      # 原始環境部 AQX_P_488 逐月 CSV (不進 Git)
-│   └── processed/
+│   └── processed/                # 由 `python cli.py --clean` 產生（首次使用需先執行）
 │       ├── aqi_2026_clean.csv    # 清洗合併後之標準資料集 (610,762 筆)
 │       ├── aqi_2026_conflicts.csv# 隔離之數值衝突列 (8 組 / 16 筆)
 │       └── cleaning_report.md    # 原始資料審計與清洗報告
@@ -270,7 +270,29 @@ AIOC-DIC3-ProjectRefactor/
 
 專案根目錄提供統一的 `cli.py` 命令列工具，支援互動對話、單次問答、資料前處理與評測等模式。
 
-### 1. 啟動終端互動模式 (Interactive Shell)
+### 1. 首次使用：先清洗原始資料（必要步驟）
+> ⚠️ **專案不附帶清洗後的資料集**。`data/processed/aqi_2026_clean.csv`（約 110 MB）需由原始資料自行產生。**第一次使用前，請先執行資料清洗**，之後才能進行查詢、啟動網頁或執行評測。
+
+1. 確認原始環境部 AQX_P_488 逐月 CSV 已放在 `data/raw/AQX_P_488_Resource/`（例如 `空氣品質指標(AQI)(歷史資料) (2026-01).csv`）。
+2. 在專案根目錄執行清洗流程（兩種方式擇一）：
+   ```bash
+   python cli.py --clean
+   # 或（可自訂輸入／輸出目錄）
+   python scripts/clean_aqi_data.py --raw-dir data/raw/AQX_P_488_Resource --processed-dir data/processed
+   ```
+3. 清洗流程會依序進行檔案 MD5 驗證、站點坐標補全，並以 `(SiteId, DataCreationDate)` 辨識重複與衝突列。完成後 `data/processed/` 會產生以下檔案：
+
+   | 檔案 | 說明 |
+   |:---|:---|
+   | `aqi_2026_clean.csv` | 清洗合併後之標準資料集，供代理人、網頁與評測使用 |
+   | `aqi_2026_conflicts.csv` | 隔離之數值衝突列 |
+   | `cleaning_report.md` | 原始資料審計與清洗報告（會覆寫既有檔案） |
+
+> 💡 **若未先清洗資料**：`cli.py`、網頁服務 (`web_server.py`) 與基準評測不會報錯，而是**自動改用內建測試用示範資料 (sample fixture)**。此時查詢結果並非真實環境部資料。若查詢結果與預期不符，請先確認 `data/processed/aqi_2026_clean.csv` 是否存在。另外，`scripts/update_stations.py` 必須在清洗完成後才能執行。
+
+之後若下載了新月份的原始 CSV，放入 `data/raw/AQX_P_488_Resource/` 後重新執行上述清洗指令即可更新資料集。
+
+### 2. 啟動終端互動模式 (Interactive Shell)
 ```bash
 python cli.py
 # 或
@@ -288,20 +310,11 @@ python cli.py --interactive
 [使用者提問] > 請查詢前鎮站 2026-10-25 14:00 的 AQI 與主要污染物？
 ```
 
-### 2. 單次查詢模式 (Single Query Mode)
+### 3. 單次查詢模式 (Single Query Mode)
 適合腳本呼叫或快速測試單一問題：
 ```bash
 python cli.py --query "請分析前鎮站 2026-10-25 10:00 到 14:00 的 PM2.5 趨勢？"
 ```
-
-### 3. 執行資料清洗與衝突隔離 (Data Cleaning Pipeline)
-若有下載最新原始環境部 CSV 檔放於 `data/raw/`：
-```bash
-python cli.py --clean
-# 或
-python scripts/clean_aqi_data.py
-```
-執行過程會進行檔案 MD5 驗證、站點坐標補全、以 `(SiteId, DataCreationDate)` 辨識衝突並輸出 `aqi_2026_clean.csv` 與 `cleaning_report.md`。
 
 ### 4. 執行基準評測 (Benchmark Evaluation)
 自動執行 60 題黃金標準評測集，並產生對比報告：
@@ -489,7 +502,7 @@ $$I_p = \frac{I_{high} - I_{low}}{C_{high} - C_{low}} \times (C_p - C_{low}) + I
 
 **可以。** 步驟如下：
 1. 從[環境部開放資料平台 AQX_P_488](https://data.moenv.gov.tw/dataset/detail/aqx_p_488) 下載最新月份的 CSV 檔案。
-2. 將下載的檔案放入 `data/raw/` 目錄。
+2. 將下載的檔案放入 `data/raw/AQX_P_488_Resource/` 目錄。
 3. 執行清洗指令：`python cli.py --clean`。
 4. 清洗完成後新的 `data/processed/aqi_2026_clean.csv` 即可供代理人使用。
 </details>
