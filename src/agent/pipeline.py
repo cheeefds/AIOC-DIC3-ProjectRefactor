@@ -37,14 +37,29 @@ class TaiwanAQIEvidenceAgent:
     def __init__(self, retriever: AQIRetriever, gemini_client: Optional[GeminiClient] = None):
         self.retriever = retriever
         self.gemini_client = gemini_client or GeminiClient()
+        # 今天 in a query means the newest day in the dataset, not the wall-clock date
+        self.reference_date: Optional[str] = retriever.latest_date()
+
+    def _time_basis_note(self, plan: QueryPlan) -> str:
+        """Tell the user which dates a relative word such as 今天/昨天 was read as."""
+        if not plan.relative_day:
+            return ""
+        basis = "資料集最新觀測日" if self.reference_date else "系統日期"
+        return (
+            f"> 📅 **時間基準**：以{basis} {plan.reference_date} 作為「今天」，"
+            f"問題中的「{plan.relative_day}」查詢時段為 {plan.t_start} 至 {plan.t_end}（台灣時間）。\n\n"
+        )
 
     def answer(self, query: str) -> AgentResponse:
         trace: List[str] = []
         trace.append(f"Received query: '{query}'")
 
         # Step 1: Planning and Intent Parsing
-        plan = parse_query_plan(query)
+        plan = parse_query_plan(query, reference_date=self.reference_date)
         trace.append(f"Parsed plan: intent={plan.intent}, pollutant={plan.pollutant}, stations={[s.site_name for s in plan.resolved_stations]}")
+        if plan.relative_day:
+            trace.append(f"Relative day '{plan.relative_day}' resolved against {plan.reference_date}: {plan.t_start} to {plan.t_end}")
+        time_note = self._time_basis_note(plan)
 
         # Step 2: Handle Guardrails Block
         if plan.is_blocked:
@@ -62,9 +77,19 @@ class TaiwanAQIEvidenceAgent:
 
         # Step 3: Check Clarification / Station Ambiguity
         if plan.needs_clarification or not plan.resolved_stations:
-            trace.append("Clarification required: unknown location or multiple candidate stations.")
-            clarification_msg = "、".join(plan.notes) if plan.notes else "未指定明確測站或地點未識別。"
-            response_text = f"【需要澄清】\n{clarification_msg}\n請提供確切的測站名稱（例如：台中西屯、忠明、板橋、前金等）。"
+            missing = []
+            if not plan.resolved_stations:
+                missing.append("station")
+            if plan.time_hint:
+                missing.append("date")
+            trace.append(f"Clarification required: missing {'/'.join(missing) or 'station'}.")
+            clarification_msg = "；".join(n.rstrip("。") for n in plan.notes) if plan.notes else "未指定明確測站或地點未識別"
+            hints = []
+            if not plan.resolved_stations and not plan.candidate_stations:
+                hints.append("請提供確切的測站名稱（例如：台中西屯、忠明、板橋、前金等）。")
+            if plan.time_hint:
+                hints.append(plan.time_hint)
+            response_text = "\n".join([f"【需要澄清】\n{clarification_msg}。", *hints])
             return AgentResponse(
                 query=query,
                 query_plan=plan,
@@ -101,7 +126,7 @@ class TaiwanAQIEvidenceAgent:
                 query=query,
                 query_plan=plan,
                 retrieval_result=retrieval,
-                final_text=refusal_text + "\n" + prov,
+                final_text=time_note + refusal_text + "\n" + prov,
                 is_abstention=True,
                 abstention_reason="DATA_ABSENCE",
                 evidence_guard=None,
@@ -202,7 +227,7 @@ class TaiwanAQIEvidenceAgent:
             query=query,
             query_plan=plan,
             retrieval_result=retrieval,
-            final_text=guard_res.sanitized_text,
+            final_text=time_note + guard_res.sanitized_text,
             is_abstention=False,
             abstention_reason=None,
             evidence_guard=guard_res,

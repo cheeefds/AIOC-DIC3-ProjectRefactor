@@ -25,6 +25,53 @@ def clean_location_query(text: str) -> str:
     cleaned = re.sub(r"(空氣品質測站|監測站|測站|測點|站)$", "", cleaned).strip()
     return cleaned
 
+def _norm(text: str) -> str:
+    return text.replace("台", "臺")
+
+
+def station_name_forms(st: StationMetadata) -> List[str]:
+    """Names a user may type for a station: "宜蘭（三星）" is also called "三星"."""
+    forms = [_norm(st.site_name)]
+    inner = re.search(r"（(.+?)）", st.site_name)
+    if inner:
+        forms.append(_norm(inner.group(1)))
+    return forms
+
+
+def find_county_mentions(text: str) -> List[str]:
+    """Counties named in the text (closed set from the station directory), e.g. ["臺中市"]."""
+    norm_text = _norm(text)
+    found: List[str] = []
+    for county in sorted({_norm(st.county) for st in TAIWAN_AQI_STATIONS.values()}):
+        base = re.sub(r"[市縣]$", "", county)
+        if (county in norm_text or base in norm_text) and county not in found:
+            found.append(county)
+    return found
+
+
+def suggest_similar_stations(fragment: str, limit: int = 5) -> List[StationMetadata]:
+    """Stations whose name nearly matches the text just before 站, for typos such as 西吞 -> 西屯.
+
+    A station name sits directly before 站, so the fragment's tail is compared with each name,
+    character by character; at least half the characters must agree. The guessed start of an
+    unknown name does not matter, because only the tail is compared.
+    """
+    cleaned = clean_location_query(fragment)
+    scored: List[Tuple[int, int, StationMetadata]] = []
+    for st in TAIWAN_AQI_STATIONS.values():
+        best = 0
+        for name in station_name_forms(st):
+            tail = cleaned[-len(name):]
+            if len(tail) < len(name):
+                continue
+            same = sum(a == b for a, b in zip(tail, name))
+            if same >= (len(name) + 1) // 2:
+                best = max(best, same)
+        if best:
+            scored.append((-best, st.site_id, st))
+    return [st for _, _, st in sorted(scored)[:limit]]
+
+
 def resolve_station(location_query: str) -> ResolutionResult:
     """Deterministically resolve a location query to a canonical StationMetadata.
     

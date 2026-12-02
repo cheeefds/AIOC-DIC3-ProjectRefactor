@@ -142,6 +142,11 @@ class AQIRetriever:
             for row in reader:
                 self._records.append(self._row_to_retrieved_row(row))
 
+    def latest_date(self) -> Optional[str]:
+        """Date (YYYY-MM-DD) of the newest observation, or None when no record has a timestamp."""
+        latest = max((r.dt for r in self._records if r.dt), default=None)
+        return latest.strftime("%Y-%m-%d") if latest else None
+
     def retrieve(
         self,
         site_ids: List[int],

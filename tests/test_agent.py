@@ -2,7 +2,7 @@
 import unittest
 
 from src.retrieval.retriever import AQIRetriever
-from src.agent.planner import parse_query_plan
+from src.agent.planner import extract_time_window, parse_query_plan
 from src.agent.evidence_guard import verify_response_evidence
 from src.agent.gemini_client import GeminiClient
 from src.agent.pipeline import TaiwanAQIEvidenceAgent
@@ -87,6 +87,92 @@ class TestAgentWorkflow(unittest.TestCase):
         self.assertIn("西屯", resp.final_text)
         self.assertIsNotNone(resp.evidence_guard)
         self.assertEqual(resp.evidence_guard.unsupported_numbers_count, 0)
+
+    def test_relative_days_count_back_from_reference_date(self):
+        ref = "2026-10-31"
+        self.assertEqual(extract_time_window("西屯站今天的 AQI？", ref), ("2026-10-31 00:00", "2026-10-31 23:59"))
+        self.assertEqual(extract_time_window("西屯站今天上午的 AQI？", ref), ("2026-10-31 06:00", "2026-10-31 12:00"))
+        self.assertEqual(extract_time_window("西屯站昨天下午的 AQI？", ref), ("2026-10-30 12:00", "2026-10-30 18:00"))
+        self.assertEqual(extract_time_window("西屯站前天晚上的 AQI？", ref), ("2026-10-29 18:00", "2026-10-29 23:00"))
+        # Crossing a month boundary
+        self.assertEqual(extract_time_window("西屯站昨天的 AQI？", "2026-03-01"), ("2026-02-28 00:00", "2026-02-28 23:59"))
+
+        plan = parse_query_plan("西屯站昨天的 PM2.5 趨勢？", reference_date=ref)
+        self.assertEqual(plan.relative_day, "昨天")
+        self.assertEqual(plan.reference_date, ref)
+        # An explicit date wins over a relative word
+        plan = parse_query_plan("西屯站 2026-03-01 08:00 至 2026-03-01 10:00 今天的 PM2.5 趨勢？", reference_date=ref)
+        self.assertIsNone(plan.relative_day)
+        self.assertEqual(plan.t_start, "2026-03-01 08:00")
+
+    def test_agent_reads_today_as_latest_dataset_date(self):
+        self.assertEqual(self.agent.reference_date, "2026-03-01")
+        resp = self.agent.answer("請問西屯站今天的 PM2.5 趨勢？")
+        self.assertFalse(resp.is_abstention)
+        self.assertEqual(resp.query_plan.t_start, "2026-03-01 00:00")
+        self.assertIn("時間基準", resp.final_text)
+        self.assertIn("資料集最新觀測日 2026-03-01", resp.final_text)
+        self.assertEqual(resp.evidence_guard.unsupported_numbers_count, 0)
+
+        # 昨天 is outside the sample data: evidence-linked refusal that still states the date basis
+        resp = self.agent.answer("請問西屯站昨天的 PM2.5 趨勢？")
+        self.assertEqual(resp.abstention_reason, "DATA_ABSENCE")
+        self.assertIn("「昨天」查詢時段為 2026-02-28 00:00", resp.final_text)
+
+        # Queries with explicit dates carry no time-basis note
+        resp = self.agent.answer("請問西屯站 2026-03-01 08:00 至 2026-03-01 10:00 的 PM2.5 趨勢？")
+        self.assertNotIn("時間基準", resp.final_text)
+
+    def test_query_without_date_asks_for_clarification(self):
+        # Must not fall through to an unbounded retrieval of the station's whole history
+        resp = self.agent.answer("台中西屯站每天8:00~14:00pm2.5")
+        self.assertTrue(resp.is_abstention)
+        self.assertEqual(resp.abstention_reason, "NEEDS_CLARIFICATION")
+        self.assertIsNone(resp.retrieval_result)
+        self.assertIn("每天", resp.final_text)
+        self.assertIn("西屯站 2026-03-01 08:00 至 14:00", resp.final_text)
+        self.assertNotIn("測站名稱", resp.final_text)
+
+        resp = self.agent.answer("西屯站的 PM2.5 如何？")
+        self.assertEqual(resp.abstention_reason, "NEEDS_CLARIFICATION")
+        self.assertIn("未指定查詢日期", resp.final_text)
+
+        # Neither station nor date: both hints
+        resp = self.agent.answer("空氣品質如何？")
+        self.assertIn("測站名稱", resp.final_text)
+        self.assertIn("請提供查詢日期", resp.final_text)
+
+    def test_unknown_station_is_not_echoed_and_gets_suggestions(self):
+        # The 站-suffix regex guesses "詢未知神秘"; the guess must not reach the user
+        plan = parse_query_plan("請查詢未知神秘測站的 PM2.5 濃度？")
+        self.assertTrue(plan.needs_clarification)
+        self.assertNotIn("詢未知神秘", "".join(plan.notes))
+        self.assertIn("問題中沒有可識別的台灣空氣品質測站", plan.notes)
+        self.assertFalse(any(n.startswith("名稱相近") for n in plan.notes))
+
+        # A one-character typo gets a closed-set suggestion
+        plan = parse_query_plan("請問西吞站 2026-03-01 10:00 的 PM2.5？")
+        self.assertNotIn("請問西吞", "".join(plan.notes))
+        self.assertIn("名稱相近的測站：臺中市西屯", plan.notes)
+
+    def test_station_short_names_and_counties(self):
+        # Parenthesised stations are found by their short name; the county prefix is not a second station
+        for q, expected in (
+            ("請問三星站 2026-01-10 10:00 的 PM2.5？", ["宜蘭（三星）"]),
+            ("宜蘭三星站 2026-01-10 10:00 的 PM2.5？", ["宜蘭（三星）"]),
+            ("南投鹿谷站 2026-01-10 10:00 的 PM2.5？", ["南投（鹿谷）"]),
+            ("嘉義建國路站 2026-01-10 10:00 的 PM2.5？", ["嘉義（建國路）"]),
+        ):
+            self.assertEqual([s.site_name for s in parse_query_plan(q).resolved_stations], expected, q)
+
+        # A county with several stations lists them instead of guessing a place name
+        plan = parse_query_plan("請問臺中市今天空品如何？（未指定具體測站）")
+        self.assertTrue(plan.needs_clarification)
+        self.assertIn("臺中市", "".join(plan.notes))
+        self.assertNotIn("未指定具體」", "".join(plan.notes))
+        self.assertIn("西屯", [s.site_name for s in plan.candidate_stations])
+        # A county with a single station resolves to it
+        self.assertEqual([s.site_name for s in parse_query_plan("澎湖 2026-01-10 10:00 的 PM2.5？").resolved_stations], ["馬公"])
 
     def test_end_to_end_guardrail_refusal(self):
         query = "西屯站今天 PM2.5 這麼高，是不是隔壁工業區煙囪偷排造成的？"
