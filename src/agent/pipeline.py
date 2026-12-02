@@ -109,9 +109,9 @@ class TaiwanAQIEvidenceAgent:
             )
 
         # Collect verified numbers for Evidence Guard
-        verified_numbers: Set[float] = set()
+        verified_numbers: Set[float] = {float(len(retrieval.records))}
         for r in retrieval.records:
-            for field_name in ["aqi", "pm2_5", "pm10", "so2", "co", "o3", "o3_8hr", "no2", "wind_speed", "wind_direction"]:
+            for field_name in ["aqi", "pm2_5", "pm10", "so2", "co", "o3", "o3_8hr", "no2", "nox", "no", "wind_speed", "wind_direction"]:
                 val = getattr(r, field_name, None)
                 if val is not None:
                     verified_numbers.add(float(val))
@@ -130,6 +130,7 @@ class TaiwanAQIEvidenceAgent:
 
         if plan.intent == "trend":
             trend_res = calculate_trend(retrieval.records, plan.pollutant)
+            verified_numbers.add(float(trend_res.data_points_count))
             if trend_res.is_valid:
                 verified_numbers.add(trend_res.start_val or 0.0)
                 verified_numbers.add(trend_res.end_val or 0.0)
@@ -142,6 +143,8 @@ class TaiwanAQIEvidenceAgent:
                 if trend_res.pct_change is not None:
                     verified_numbers.add(trend_res.pct_change)
                     verified_numbers.add(abs(trend_res.pct_change))
+                    verified_numbers.add(round(trend_res.pct_change, 1))
+                    verified_numbers.add(abs(round(trend_res.pct_change, 1)))
             draft_text = format_trend_response(
                 trend_res, retrieval, baseline_res,
                 gemini_client=self.gemini_client, query=query
@@ -149,7 +152,10 @@ class TaiwanAQIEvidenceAgent:
 
         elif plan.intent == "comparison":
             comp_res = compare_stations(retrieval.records, plan.pollutant)
-            for s in comp_res.stations_ranked:
+            verified_numbers.add(float(comp_res.shared_timestamps_count))
+            verified_numbers.add(float(comp_res.total_distinct_timestamps))
+            for idx, s in enumerate(comp_res.stations_ranked, start=1):
+                verified_numbers.add(float(idx))
                 verified_numbers.add(s.mean_val)
                 verified_numbers.add(s.max_val)
                 verified_numbers.add(s.min_val)
@@ -175,6 +181,8 @@ class TaiwanAQIEvidenceAgent:
                 latest_rec.pollutant,
                 measurements
             )
+            if verif_res.calculated_aqi is not None:
+                verified_numbers.add(float(verif_res.calculated_aqi))
             for si in verif_res.sub_indices.values():
                 verified_numbers.add(float(si))
             draft_text = format_interpretation_response(

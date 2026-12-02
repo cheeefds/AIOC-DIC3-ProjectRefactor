@@ -70,7 +70,7 @@ class TestAgentWorkflow(unittest.TestCase):
         self.assertIn("資料不足拒答", resp.final_text)
 
     def test_evidence_guard_detects_hallucinations(self):
-        fake_text = "西屯站 PM2.5 飆升至 999.88，全國第一！"
+        fake_text = "西屯站 PM2.5 飆升至 999.88，全國第一！重複提及 999.88 仍應只標記一次。"
         guard_res = verify_response_evidence(
             text=fake_text,
             known_numeric_values={12.0, 16.0, 25.0},
@@ -79,6 +79,36 @@ class TestAgentWorkflow(unittest.TestCase):
         self.assertFalse(guard_res.is_fully_supported)
         self.assertIn(999.88, guard_res.unsupported_values)
         self.assertIn("此數值缺乏原始觀測證據支持", guard_res.sanitized_text)
+        self.assertEqual(guard_res.sanitized_text.count("此數值缺乏原始觀測證據支持"), 2)
+
+    def test_evidence_guard_ignores_dates_and_times_outside_1_to_12(self):
+        rows = [
+            {"site_id": 32, "site_name": "西屯", "county": "臺中市", "aqi": 45, "pollutant": "PM2.5", "pm2_5": 12.0, "pm10": 30.0, "so2": 1.5, "o3_8hr": 0.03, "no2": 15.0, "data_creation_date": "2026-05-15 14:35"},
+            {"site_id": 32, "site_name": "西屯", "county": "臺中市", "aqi": 55, "pollutant": "PM2.5", "pm2_5": 16.0, "pm10": 35.0, "so2": 1.6, "o3_8hr": 0.04, "no2": 18.0, "data_creation_date": "2026-05-15 18:45"},
+            {"site_id": 32, "site_name": "西屯", "county": "臺中市", "aqi": 75, "pollutant": "PM2.5", "pm2_5": 25.0, "pm10": 45.0, "so2": 2.0, "o3_8hr": 0.05, "no2": 22.0, "data_creation_date": "2026-05-15 21:55"},
+        ]
+        agent = TaiwanAQIEvidenceAgent(AQIRetriever(records=rows))
+        resp = agent.answer("請問西屯站 2026-05-15 的 PM2.5 趨勢？")
+        self.assertIsNotNone(resp.evidence_guard)
+        self.assertEqual(resp.evidence_guard.unsupported_numbers_count, 0)
+        self.assertEqual(resp.evidence_guard.provenance_fidelity, 1.0)
+        self.assertNotIn("此數值缺乏原始觀測證據支持", resp.final_text)
+
+    def test_evidence_guard_allows_large_record_counts(self):
+        rows = [
+            {
+                "site_id": 32, "site_name": "西屯", "county": "臺中市",
+                "aqi": 45, "pollutant": "PM2.5", "pm2_5": 12.0 + (i % 3),
+                "pm10": 30.0, "so2": 1.5, "o3_8hr": 0.03, "no2": 15.0,
+                "data_creation_date": f"2026-05-{13 + i // 24:02d} {i % 24:02d}:00"
+            }
+            for i in range(30)
+        ]
+        agent = TaiwanAQIEvidenceAgent(AQIRetriever(records=rows))
+        resp = agent.answer("請問西屯站 2026-05-13 00:00 至 2026-05-15 23:00 的 PM2.5 趨勢？")
+        self.assertIsNotNone(resp.evidence_guard)
+        self.assertEqual(resp.evidence_guard.unsupported_numbers_count, 0)
+        self.assertNotIn("此數值缺乏原始觀測證據支持", resp.final_text)
 
 if __name__ == "__main__":
     unittest.main()
