@@ -28,10 +28,24 @@ class TestGeminiClient(unittest.TestCase):
         self.assertFalse(client_empty.is_available())
         self.assertIsNone(client_empty.generate("Test prompt"))
 
-        # With mock key
+        # With mock AI Studio key
         client_mock = GeminiClient(api_key="AIzaSyDummyKeyForTestingOnly", model="gemini-2.5-flash-lite")
         self.assertTrue(client_mock.is_available())
         self.assertEqual(client_mock.model, "gemini-2.5-flash-lite")
+        self.assertEqual(
+            client_mock._build_endpoint(),
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent",
+        )
+        self.assertEqual(client_mock._build_headers()["x-goog-api-key"], "AIzaSyDummyKeyForTestingOnly")
+
+        # With mock AQ. Google AI Studio key (sent via x-goog-api-key header, not query param)
+        client_aq = GeminiClient(api_key="AQ.DummyKeyForTesting", model="gemini-2.5-flash-lite")
+        self.assertTrue(client_aq.is_available())
+        self.assertEqual(
+            client_aq._build_endpoint(),
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent",
+        )
+        self.assertEqual(client_aq._build_headers()["x-goog-api-key"], "AQ.DummyKeyForTesting")
 
 if __name__ == "__main__":
     unittest.main()

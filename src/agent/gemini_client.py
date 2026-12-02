@@ -53,6 +53,17 @@ class GeminiClient:
         """Check if an API key is configured."""
         return bool(self.api_key and len(self.api_key) > 5)
 
+    def _build_endpoint(self) -> str:
+        """Return the Google AI Studio Gemini REST endpoint."""
+        return f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
+
+    def _build_headers(self) -> Dict[str, str]:
+        """Build HTTP headers using x-goog-api-key (supports both AQ. and AIza... keys)."""
+        return {
+            "Content-Type": "application/json",
+            "x-goog-api-key": self.api_key,
+        }
+
     def generate(
         self,
         prompt: str,
@@ -63,7 +74,7 @@ class GeminiClient:
         if not self.is_available():
             return None
 
-        endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent?key={self.api_key}"
+        endpoint = self._build_endpoint()
 
         payload: Dict[str, Any] = {
             "contents": [
@@ -87,7 +98,7 @@ class GeminiClient:
         req = urllib.request.Request(
             endpoint,
             data=data_bytes,
-            headers={"Content-Type": "application/json"}
+            headers=self._build_headers()
         )
 
         try:

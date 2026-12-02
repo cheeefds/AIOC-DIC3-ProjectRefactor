@@ -4,6 +4,7 @@ import unittest
 from src.retrieval.retriever import AQIRetriever
 from src.agent.planner import parse_query_plan
 from src.agent.evidence_guard import verify_response_evidence
+from src.agent.gemini_client import GeminiClient
 from src.agent.pipeline import TaiwanAQIEvidenceAgent
 
 class TestAgentWorkflow(unittest.TestCase):
@@ -20,7 +21,8 @@ class TestAgentWorkflow(unittest.TestCase):
             {"site_id": 31, "site_name": "忠明", "county": "臺中市", "aqi": 90, "pollutant": "PM2.5", "pm2_5": 32.0, "pm10": 60.0, "so2": 3.0, "o3_8hr": 0.06, "no2": 28.0, "data_creation_date": "2026-03-01 10:00"},
         ]
         self.retriever = AQIRetriever(records=self.sample_rows)
-        self.agent = TaiwanAQIEvidenceAgent(self.retriever)
+        # Keep unit tests deterministic and independent of .env network calls
+        self.agent = TaiwanAQIEvidenceAgent(self.retriever, gemini_client=GeminiClient(api_key=""))
 
     def test_planner_parsing(self):
         plan_trend = parse_query_plan("請問台中西屯站 2026-03-01 08:00 至 2026-03-01 10:00 的 PM2.5 趨勢如何？")
@@ -32,6 +34,12 @@ class TestAgentWorkflow(unittest.TestCase):
         plan_comp = parse_query_plan("比較西屯和忠明測站今天的空氣品質誰比較差？")
         self.assertEqual(plan_comp.intent, "comparison")
         self.assertEqual(len(plan_comp.resolved_stations), 2)
+
+        plan_same_day = parse_query_plan("請分析前鎮站 2026-10-25 10:00 到 14:00 的 PM2.5 趨勢？")
+        self.assertEqual(plan_same_day.intent, "trend")
+        self.assertEqual(plan_same_day.t_start, "2026-10-25 10:00")
+        self.assertEqual(plan_same_day.t_end, "2026-10-25 14:00")
+        self.assertEqual(plan_same_day.resolved_stations[0].site_id, 57)
 
     def test_end_to_end_trend_query(self):
         query = "請問西屯站 2026-03-01 08:00 至 2026-03-01 10:00 的 PM2.5 趨勢？"

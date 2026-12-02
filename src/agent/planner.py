@@ -47,17 +47,34 @@ def extract_pollutant(text: str) -> str:
 
 def extract_time_window(text: str) -> Tuple[Optional[str], Optional[str]]:
     """Extract explicit date/time intervals from query text."""
-    # Look for dates like 2026-03-01, 2026/03/01, 3月1日, 3/1
-    # Example: 2026-03-01 08:00 至 2026-03-01 12:00
+    # Look for dates like 2026-03-01, 2026/03/01, optionally followed by HH:MM
+    # Example: 2026-03-01 08:00 至 2026-03-01 12:00, or 2026-10-25 10:00 到 14:00
     date_matches = re.findall(r"(\d{4}[-/]\d{1,2}[-/]\d{1,2}(?:\s+\d{1,2}:\d{2})?)", text)
     if len(date_matches) >= 2:
-        return date_matches[0], date_matches[1]
+        t_start, t_end = date_matches[0], date_matches[1]
+        if ":" not in t_start:
+            t_start = f"{t_start} 00:00"
+        if ":" not in t_end:
+            t_end = f"{t_end} 23:59"
+        return t_start, t_end
     elif len(date_matches) == 1:
-        # Check if single timestamp or full day
         single = date_matches[0]
         if ":" in single:
+            # Handle same-day end time without repeated date, e.g. "2026-10-25 10:00 到 14:00"
+            same_day_end = re.search(
+                rf"{re.escape(single)}\s*(?:到|至|~|～|-|—)\s*(\d{{1,2}}:\d{{2}})",
+                text
+            )
+            if same_day_end:
+                date_part = single.split()[0]
+                return single, f"{date_part} {same_day_end.group(1)}"
             return single, single
         else:
+            time_matches = re.findall(r"(?<!\d)(\d{1,2}:\d{2})(?!\d)", text)
+            if len(time_matches) >= 2:
+                return f"{single} {time_matches[0]}", f"{single} {time_matches[1]}"
+            if len(time_matches) == 1:
+                return f"{single} {time_matches[0]}", f"{single} {time_matches[0]}"
             return f"{single} 00:00", f"{single} 23:59"
 
     # Relative time keywords
