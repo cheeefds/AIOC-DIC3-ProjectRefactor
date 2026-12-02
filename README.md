@@ -259,7 +259,7 @@ AIOC-DIC3-ProjectRefactor/
 3. 在 `.env` 中填入金鑰與選擇模型（Google AI Studio 目前發放 `AQ.` 開頭金鑰，亦相容傳統 `AIza...` 格式，程式皆會透過 `x-goog-api-key` Header 傳送）：
    ```ini
    GEMINI_API_KEY=AQ.YourActualAPIKeyHere
-   GEMINI_MODEL=gemini-2.5-flash-lite
+   GEMINI_MODEL=gemini-3.5-flash-lite
    GEMINI_TEMPERATURE=0.2
    ```
 > 💡 **提示**：即使未提供 `GEMINI_API_KEY`，系統仍會自動降級為**確定性結構化樣板生成**，所有數值計算、檢索與守門功能完全不受影響！
