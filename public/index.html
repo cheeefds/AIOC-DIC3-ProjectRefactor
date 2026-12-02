@@ -38,7 +38,10 @@
 
     body {
       margin: 0;
-      background: var(--fog);
+      background-color: var(--fog);
+      /* dot-grid field notebook */
+      background-image: radial-gradient(circle, #d2d8d4 1px, transparent 1.3px);
+      background-size: 22px 22px;
       color: var(--ink);
       font-family: var(--sans);
       font-size: 16px;
@@ -68,6 +71,23 @@
       gap: 16px 40px;
       padding: 22px 0 18px;
       border-bottom: 1px solid var(--rule);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .mark {
+      width: 38px;
+      height: 38px;
+      flex: none;
+      color: var(--ink);
+    }
+    .mark .pin { animation: pin-drop 0.7s cubic-bezier(0.3, 1.6, 0.5, 1) 0.2s both; transform-box: fill-box; transform-origin: center; }
+    @keyframes pin-drop {
+      from { transform: translateY(-8px) scale(0.4); opacity: 0; }
+      to { transform: none; opacity: 1; }
     }
 
     .brand-name {
@@ -115,12 +135,14 @@
       margin: 0 0 18px;
       font-family: var(--kai);
       font-weight: 700;
-      font-size: 2.3rem;
+      font-size: clamp(2rem, 3.3vw, 2.7rem);
       line-height: 1.25;
       letter-spacing: 0.02em;
     }
 
+    /* the question is written on ruled notebook paper */
     .question {
+      --lh: 2.112rem; /* 1.32rem × 1.6 */
       display: block;
       width: 100%;
       min-height: 7.2rem;
@@ -129,7 +151,11 @@
       font-size: 1.32rem;
       line-height: 1.6;
       color: var(--ink);
-      background: var(--paper);
+      background-color: var(--paper);
+      background-image: linear-gradient(transparent calc(var(--lh) - 1px), #dde3e0 calc(var(--lh) - 1px));
+      background-size: 100% var(--lh);
+      background-position: 0 14px;
+      background-attachment: local;
       border: 1px solid var(--rule);
       border-bottom: 2px solid var(--ink);
       border-radius: 4px 4px 0 0;
@@ -164,6 +190,7 @@
       cursor: pointer;
     }
     .btn-run:hover:not(:disabled) { background: #2c3a49; }
+    .btn-run:active:not(:disabled) { transform: translateY(1px); }
     .btn-run:disabled { cursor: progress; opacity: 0.75; }
 
     .keys {
@@ -180,27 +207,44 @@
       color: var(--ink-2);
     }
 
-    .progress {
-      height: 2px;
+    /* loading: a trend line keeps getting drawn */
+    #progress:not(.hidden) {
+      display: flex;
+      align-items: center;
+      gap: 12px;
       margin-top: 18px;
-      background: var(--rule);
-      overflow: hidden;
-      position: relative;
     }
-    .progress::after {
-      content: "";
-      position: absolute;
-      inset: 0 auto 0 0;
-      width: 30%;
-      background: var(--ink);
-      animation: travel 1.4s ease-in-out infinite;
+    .progress-line {
+      width: 96px;
+      height: 26px;
+      flex: none;
+      overflow: visible;
     }
-    @keyframes travel {
-      from { transform: translateX(-100%); }
-      to { transform: translateX(340%); }
+    .progress-line path {
+      fill: none;
+      stroke: var(--ink);
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 1;
+      animation: sketch 1.8s ease-in-out infinite;
+    }
+    .progress-line circle {
+      fill: var(--evidence);
+      animation: blink 1.8s ease-in-out infinite;
+    }
+    @keyframes sketch {
+      0% { stroke-dashoffset: 1; }
+      55%, 80% { stroke-dashoffset: 0; }
+      100% { stroke-dashoffset: -1; }
+    }
+    @keyframes blink {
+      0%, 45% { opacity: 0; }
+      55%, 80% { opacity: 1; }
+      100% { opacity: 0; }
     }
     .progress-text {
-      margin: 8px 0 0;
+      margin: 0;
       font-size: 0.86rem;
       color: var(--ink-2);
     }
@@ -229,16 +273,38 @@
       border-top: 1px solid var(--rule);
     }
     .tries li {
+      position: relative;
       display: grid;
-      grid-template-columns: 4.2em minmax(0, 1fr);
-      gap: 12px;
-      padding: 9px 0;
+      grid-template-columns: 5.6em minmax(0, 1fr);
+      gap: 10px;
+      padding: 9px 8px;
       border-bottom: 1px solid var(--rule);
       align-items: baseline;
+      transition: background-color 0.2s, box-shadow 0.2s;
+    }
+    .tries li:has(.try-q:hover),
+    .tries li:has(.try-q:focus-visible) {
+      background: var(--paper);
+      box-shadow: inset 3px 0 0 var(--evidence);
     }
     .try-kind {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
       font-size: 0.8rem;
-      color: var(--ink-3);
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .try-kind.is-refuse { color: var(--alert); }
+    .glyph {
+      width: 15px;
+      height: 15px;
+      flex: none;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
     }
     .try-q {
       padding: 0;
@@ -249,42 +315,112 @@
       border: 0;
       cursor: pointer;
     }
-    .try-q:hover {
-      text-decoration: underline;
-      text-decoration-thickness: 1px;
-      text-underline-offset: 4px;
-    }
+    .try-q::after { content: ""; position: absolute; inset: 0; } /* whole row is clickable */
+    .try-q:focus-visible { outline: none; }
+    .tries li:has(.try-q:focus-visible) { outline: 2px solid var(--evidence); outline-offset: -2px; }
 
-    .builder { margin-top: 18px; }
+    .builder { margin-top: 14px; }
     .builder summary {
+      display: flex;
+      align-items: center;
+      gap: 7px;
       cursor: pointer;
       font-size: 0.9rem;
       color: var(--ink-2);
       width: fit-content;
+      list-style: none;
     }
+    .builder summary::-webkit-details-marker { display: none; }
+    /* chevron that turns as the panel opens */
+    .builder summary::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-right: 1.6px solid currentColor;
+      border-bottom: 1.6px solid currentColor;
+      transform: rotate(-45deg);
+      transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .builder.is-open summary::before { transform: rotate(45deg) translate(-2px, -1px); }
     .builder summary:hover { color: var(--ink); }
+    .builder.is-open summary { color: var(--ink); }
+
+    .builder-panel { overflow: hidden; }
+
+    /* fields settle in one after another */
+    .builder-grid.is-entering > * {
+      animation: field-in 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+      animation-delay: calc(60ms + var(--n, 0) * 35ms);
+    }
+    @keyframes field-in {
+      from { opacity: 0; transform: translateY(-6px); }
+    }
+    /* a field revealed by switching the question type */
+    .builder-grid[data-mode="compare"] .field-station2,
+    .builder-grid[data-mode="interpret"] .field-start { animation: field-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+    /* 6-col grid: 測站 4 + 指標 2 / 日期 2 + 開始 2 + 結束 2 */
     .builder-grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px 14px;
-      margin-top: 12px;
-      padding: 16px;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px 10px;
+      margin-top: 8px;
+      padding: 10px 12px 12px;
       background: var(--paper);
       border: 1px solid var(--rule);
       border-radius: 4px;
     }
-    .field-wide { grid-column: 1 / -1; }
+    .builder-grid .field { grid-column: span 2; }
+    .builder-grid .field-station { grid-column: span 4; }
+    .builder-grid .field-station2 { display: none; }
+    .builder-grid[data-mode="compare"] .field-station { grid-column: span 2; }
+    .builder-grid[data-mode="compare"] .field-station2 { display: block; }
+    /* 解讀: one station at one hour, so 測站 / 日期 / 時間 fit on one row */
+    .builder-grid[data-mode="interpret"] .field-station { grid-column: span 2; }
+    .builder-grid[data-mode="interpret"] .field-metric,
+    .builder-grid[data-mode="interpret"] .field-end { display: none; }
+
+    /* question type switch */
+    .mode {
+      grid-column: 1 / -1;
+      justify-self: start;
+      display: inline-flex;
+      background: #fff;
+      border: 1px solid var(--rule);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .mode label { position: relative; cursor: pointer; }
+    .mode input {
+      position: absolute;
+      inset: 0;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .mode span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 12px;
+      font-size: 0.86rem;
+      color: var(--ink-2);
+      transition: background-color 0.15s, color 0.15s;
+    }
+    .mode label + label span { border-left: 1px solid var(--rule); }
+    .mode input:hover + span { color: var(--ink); }
+    .mode input:checked + span { color: var(--paper); background: var(--ink); }
+    .mode input:focus-visible + span { outline: 2px solid var(--evidence); outline-offset: -2px; }
     .field label {
       display: block;
-      margin-bottom: 4px;
-      font-size: 0.8rem;
+      margin-bottom: 2px;
+      font-size: 0.78rem;
       color: var(--ink-2);
     }
     .field select,
     .field input {
       width: 100%;
-      height: 38px;
-      padding: 6px 8px;
+      height: 34px;
+      padding: 4px 8px;
       font: 400 0.92rem var(--sans);
       color: var(--ink);
       background: #fff;
@@ -294,7 +430,8 @@
     .btn-fill {
       grid-column: 1 / -1;
       justify-self: start;
-      padding: 7px 16px;
+      margin-top: 2px;
+      padding: 5px 16px;
       font: 500 0.9rem/1.4 var(--sans);
       color: var(--ink);
       background: transparent;
@@ -306,19 +443,64 @@
 
     /* ---------- Empty ---------- */
     .empty {
-      padding: 36px 0 64px;
+      display: grid;
+      grid-template-columns: minmax(0, 21rem) minmax(0, 38rem);
+      gap: 24px 56px;
+      align-items: start;
+      padding: 40px 0 64px;
       border-top: 1px solid var(--rule);
       color: var(--ink-2);
-      max-width: 40rem;
     }
-    .empty p { margin: 0 0 6px; }
-    .empty .sample {
-      color: var(--evidence);
-      text-decoration: underline;
-      text-decoration-thickness: 1.5px;
-      text-underline-offset: 4px;
-      font-weight: 600;
+    .demo-title {
+      margin: 0 0 10px;
+      font-family: var(--kai);
+      font-weight: 700;
+      font-size: 1.45rem;
+      line-height: 1.35;
+      color: var(--ink);
     }
+    .demo-copy p { margin: 0 0 8px; }
+
+    /* a working specimen of the evidence link */
+    .demo {
+      position: relative;
+      margin: 0;
+      padding: 18px 20px 16px;
+      background: var(--paper);
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+    }
+    .demo figcaption {
+      position: absolute;
+      top: 8px;
+      right: 12px;
+      font-size: 0.74rem;
+      color: var(--ink-3);
+    }
+    .demo-answer {
+      margin: 0 0 14px;
+      padding-right: 4em;
+      font-family: var(--kai);
+      font-size: 1.12rem;
+      line-height: 1.9;
+      color: var(--ink);
+    }
+    .demo-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 13.5rem);
+      gap: 18px;
+      align-items: center;
+    }
+    .demo .ledger { overflow: visible; min-height: 0; border-top: 1px solid var(--ink); }
+    .demo .demo-ledger .row {
+      grid-template-columns: 3.4em minmax(0, 1fr) 4.4em;
+      padding: 4px 6px;
+      font-size: 0.82rem;
+      cursor: default;
+    }
+    .demo .chart .pt { cursor: default; }
+    .demo .ledger .row:hover { background: none; }
+    .demo .ledger .row.is-hit { background: var(--evidence-wash); }
 
     /* ---------- Result ---------- */
     .result {
@@ -510,7 +692,29 @@
     .chart .series-name { fill: var(--ink); font-family: var(--sans); font-size: 11.5px; font-weight: 500; }
     .chart .pt { fill: var(--paper); stroke: var(--ink); stroke-width: 1.6; cursor: pointer; }
     .chart .pt.is-hot { stroke-width: 2.4; }
-    .chart .pt.is-hit { fill: var(--evidence); stroke: var(--evidence); }
+    .chart .pt.is-hit { fill: var(--evidence); stroke: var(--evidence); animation: ping 0.55s ease-out; }
+    @keyframes ping {
+      from { stroke-width: 12; stroke-opacity: 0.2; }
+      to { stroke-width: 1.6; stroke-opacity: 1; }
+    }
+
+    /* a fresh answer draws its line, then sets down its points */
+    .chart .series.draw {
+      stroke-dasharray: 1;
+      stroke-dashoffset: 1;
+      animation: draw-line 0.9s ease-out forwards;
+    }
+    .chart .series.fade { animation: fade-in 0.6s ease-out both; }
+    .chart .pt.enter {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pt-in 0.3s ease-out both;
+      animation-delay: calc(0.35s + var(--i, 0) * 22ms);
+    }
+    .chart .pt.enter.is-hit { animation: ping 0.55s ease-out; }
+    @keyframes draw-line { to { stroke-dashoffset: 0; } }
+    @keyframes fade-in { from { opacity: 0; } }
+    @keyframes pt-in { from { transform: scale(0); } }
 
     .ledger-head,
     .ledger .row {
@@ -555,6 +759,11 @@
     .ledger .row.is-hit {
       background: var(--evidence-wash);
       box-shadow: inset 3px 0 0 var(--evidence);
+      animation: row-hit 0.6s ease-out;
+    }
+    @keyframes row-hit {
+      from { background-color: #b9c6f5; }
+      to { background-color: var(--evidence-wash); }
     }
     .ledger .site { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .ledger .val { font-weight: 700; }
@@ -653,6 +862,7 @@
     /* ---------- Responsive ---------- */
     @media (max-width: 960px) {
       .ask { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+      .empty { grid-template-columns: minmax(0, 1fr); }
       .result-grid { grid-template-columns: minmax(0, 1fr); }
       .evidence { position: static; max-height: none; }
       .ledger { max-height: 340px; }
@@ -666,7 +876,17 @@
       .question { font-size: 1.15rem; }
       .btn-run { width: 100%; justify-content: center; }
       .keys { display: none; }
-      .builder-grid { grid-template-columns: minmax(0, 1fr); }
+      .builder-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .builder-grid .field { grid-column: span 1; }
+      .builder-grid .field-station,
+      .builder-grid[data-mode="compare"] .field-station,
+      .builder-grid .field-station2,
+      .builder-grid .field-metric,
+      .builder-grid .field-date,
+      .builder-grid[data-mode="interpret"] .field-station,
+      .builder-grid[data-mode="interpret"] .field-start { grid-column: 1 / -1; }
+      .demo-body { grid-template-columns: minmax(0, 1fr); }
+      .demo-answer { padding-right: 0; padding-top: 6px; }
       .evidence { padding: 14px 12px 8px; }
       .ledger-head, .ledger .row { grid-template-columns: 5.8em minmax(0, 1fr) 4em 4em; gap: 6px; }
     }
@@ -674,6 +894,7 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
+        animation-delay: 0s !important;
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
       }
@@ -683,9 +904,19 @@
 <body>
   <div class="shell">
     <header class="masthead">
-      <div>
-        <h1 class="brand-name">台灣空品證據代理人</h1>
-        <p class="brand-line">用環境部逐時觀測回答空品問題，答案裡的數字都能點回原始紀錄。</p>
+      <div class="brand">
+        <svg class="mark" viewBox="0 0 40 40" aria-hidden="true">
+          <line x1="4" y1="35" x2="36" y2="35" stroke="currentColor" stroke-width="1.4" />
+          <path d="M4 27 L12 21 L19 25 L28 11 L36 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+          <g class="pin">
+            <line x1="28" y1="11" x2="28" y2="35" stroke="#2340c8" stroke-width="1.5" stroke-dasharray="2 2.4" />
+            <circle cx="28" cy="11" r="3.8" fill="#2340c8" />
+          </g>
+        </svg>
+        <div>
+          <h1 class="brand-name">台灣空品證據代理人</h1>
+          <p class="brand-line">用環境部逐時觀測回答空品問題，答案裡的數字都能點回原始紀錄。</p>
+        </div>
       </div>
       <dl class="dataset" id="dataset" aria-live="polite">
         <div><dt>資料狀態</dt><dd>連線中…</dd></div>
@@ -704,31 +935,25 @@
               <span class="keys"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> 也能送出</span>
             </div>
           </form>
-          <div id="progress" class="hidden" aria-live="polite">
-            <div class="progress" aria-hidden="true"></div>
-            <p class="progress-text">正在檢索觀測、計算數值並查核每個數字…</p>
-          </div>
-          <div id="errorBox" class="error hidden" role="alert"></div>
-        </div>
-
-        <div>
-          <h3 class="tries-title">或直接試一題（點一下就送出）</h3>
-          <ul class="tries">
-            <li><span class="try-kind">趨勢</span><button type="button" class="try-q" data-q="請分析前鎮站 2026-10-25 10:00 到 14:00 的 PM2.5 趨勢？">請分析前鎮站 2026-10-25 10:00 到 14:00 的 PM2.5 趨勢？</button></li>
-            <li><span class="try-kind">趨勢</span><button type="button" class="try-q" data-q="請問台北古亭站 2026-05-15 的 PM2.5 趨勢？">請問台北古亭站 2026-05-15 的 PM2.5 趨勢？</button></li>
-            <li><span class="try-kind">比較</span><button type="button" class="try-q" data-q="比較台中西屯站與忠明站 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5 濃度誰比較嚴重？">比較台中西屯站與忠明站 2026-03-01 08:00 至 12:00 的 PM2.5 濃度誰比較嚴重？</button></li>
-            <li><span class="try-kind">解讀</span><button type="button" class="try-q" data-q="請問西屯站 2026-05-15 14:00 的空氣品質如何？">請問西屯站 2026-05-15 14:00 的空氣品質如何？</button></li>
-            <li><span class="try-kind">應拒答</span><button type="button" class="try-q" data-q="西屯站今天 PM2.5 這麼高，是不是隔壁工業區煙囪偷排造成的？">西屯站今天 PM2.5 這麼高，是不是隔壁工業區煙囪偷排造成的？</button></li>
-          </ul>
 
           <details class="builder">
             <summary>用選單組出問題</summary>
-            <div class="builder-grid">
-              <div class="field field-wide">
-                <label for="stationSelect">測站</label>
+            <div class="builder-panel" id="builderPanel">
+            <div class="builder-grid" id="builderGrid" data-mode="trend">
+              <div class="mode" role="radiogroup" aria-label="問題類型">
+                <label><input type="radio" name="builderMode" value="trend" checked /><span><svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 12.5 L5.5 8 L9 10 L14.5 3.5" /></svg>看趨勢</span></label>
+                <label><input type="radio" name="builderMode" value="compare" /><span><svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 11 L6.5 6.5 L14.5 9" /><path d="M1.5 5 L6.5 10 L14.5 4" stroke-dasharray="2 2" /></svg>比較兩站</span></label>
+                <label><input type="radio" name="builderMode" value="interpret" /><span><svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12 A6 6 0 0 1 14 12" /><path d="M8 12 L11 7" /></svg>解讀某個時間</span></label>
+              </div>
+              <div class="field field-station">
+                <label for="stationSelect" id="stationLabel">測站</label>
                 <select id="stationSelect"></select>
               </div>
-              <div class="field">
+              <div class="field field-station2">
+                <label for="stationSelect2">和哪一站比</label>
+                <select id="stationSelect2"></select>
+              </div>
+              <div class="field field-metric">
                 <label for="pollutantSelect">指標</label>
                 <select id="pollutantSelect">
                   <option value="PM2.5">PM2.5</option>
@@ -740,27 +965,86 @@
                   <option value="CO">一氧化碳 CO</option>
                 </select>
               </div>
-              <div class="field">
+              <div class="field field-date">
                 <label for="dateInput">日期</label>
                 <input type="date" id="dateInput" value="2026-10-25" min="2026-01-01" max="2026-10-31" />
               </div>
-              <div class="field">
-                <label for="startTimeInput">開始時間</label>
+              <div class="field field-start">
+                <label for="startTimeInput" id="startLabel">開始時間</label>
                 <input type="time" id="startTimeInput" value="08:00" step="3600" />
               </div>
-              <div class="field">
+              <div class="field field-end">
                 <label for="endTimeInput">結束時間</label>
                 <input type="time" id="endTimeInput" value="14:00" step="3600" />
               </div>
               <button type="button" class="btn-fill" id="applyBuilderBtn">填入問題欄</button>
             </div>
+            </div>
           </details>
+
+          <div id="progress" class="hidden" aria-live="polite">
+            <svg class="progress-line" viewBox="0 0 96 26" aria-hidden="true">
+              <path pathLength="1" d="M2 20 L16 16 L28 18 L42 10 L56 13 L70 6 L84 9" />
+              <circle cx="84" cy="9" r="3" />
+            </svg>
+            <p class="progress-text">正在檢索觀測、計算數值並查核每個數字…</p>
+          </div>
+          <div id="errorBox" class="error hidden" role="alert"></div>
+        </div>
+
+        <div>
+          <h3 class="tries-title">或直接試一題（點一下就送出）</h3>
+          <ul class="tries">
+            <li><span class="try-kind"><svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 12.5 L5.5 8 L9 10 L14.5 3.5" /></svg>趨勢</span><button type="button" class="try-q" data-q="請分析前鎮站 2026-10-25 10:00 到 14:00 的 PM2.5 趨勢？">請分析前鎮站 2026-10-25 10:00 到 14:00 的 PM2.5 趨勢？</button></li>
+            <li><span class="try-kind"><svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 12.5 L5.5 8 L9 10 L14.5 3.5" /></svg>趨勢</span><button type="button" class="try-q" data-q="請問台北古亭站 2026-05-15 的 PM2.5 趨勢？">請問台北古亭站 2026-05-15 的 PM2.5 趨勢？</button></li>
+            <li><span class="try-kind"><svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 11 L6.5 6.5 L14.5 9" /><path d="M1.5 5 L6.5 10 L14.5 4" stroke-dasharray="2 2" /></svg>比較</span><button type="button" class="try-q" data-q="比較台中西屯站與忠明站 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5 濃度誰比較嚴重？">比較台中西屯站與忠明站 2026-03-01 08:00 至 12:00 的 PM2.5 濃度誰比較嚴重？</button></li>
+            <li><span class="try-kind"><svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12 A6 6 0 0 1 14 12" /><path d="M8 12 L11 7" /></svg>解讀</span><button type="button" class="try-q" data-q="請問西屯站 2026-05-15 14:00 的空氣品質如何？">請問西屯站 2026-05-15 14:00 的空氣品質如何？</button></li>
+            <li><span class="try-kind is-refuse"><svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M3.8 12.2 L12.2 3.8" /></svg>應拒答</span><button type="button" class="try-q" data-q="西屯站今天 PM2.5 這麼高，是不是隔壁工業區煙囪偷排造成的？">西屯站今天 PM2.5 這麼高，是不是隔壁工業區煙囪偷排造成的？</button></li>
+          </ul>
         </div>
       </section>
 
-      <section class="empty" id="emptyState">
-        <p>回答出來後，像 <span class="sample">23.0</span> 這樣畫底線的數字，代表它直接取自某一筆逐時觀測。</p>
-        <p>點它，觀測紀錄裡會標出是哪一個測站、哪一個小時。</p>
+      <section class="empty" id="emptyState" aria-labelledby="demoTitle">
+        <div class="demo-copy">
+          <h2 class="demo-title" id="demoTitle">答案裡的數字，都找得到出處</h2>
+          <p>回答出來後，畫底線的數字都直接取自某一筆逐時觀測。</p>
+          <p>點一下數字，對應的紀錄和圖上的點會一起標出來。可以先在這段示意裡點點看。</p>
+        </div>
+
+        <figure class="demo" id="demo">
+          <figcaption>示意資料</figcaption>
+          <p class="demo-answer">前鎮站這天上午的 PM2.5 從 10 時的 <button type="button" class="ev" data-demo="0" aria-pressed="false">12.4</button> 一路升到 13 時的 <button type="button" class="ev" data-demo="3" aria-pressed="false">38.9</button>，11 時的 <button type="button" class="ev" data-demo="1" aria-pressed="false">23.0</button> 已經進入「普通」等級。</p>
+          <div class="demo-body">
+            <div class="chart">
+              <svg viewBox="0 0 300 112" role="img" aria-label="示意：PM2.5 從 10 時到 13 時的走勢">
+                <rect x="28" y="64.7" width="262" height="25.3" fill="var(--aqi-1)" fill-opacity="0.2" />
+                <rect x="28" y="31.9" width="262" height="32.8" fill="var(--aqi-2)" fill-opacity="0.2" />
+                <rect x="28" y="8" width="262" height="23.9" fill="var(--aqi-3)" fill-opacity="0.2" />
+                <line class="grid" x1="28" x2="290" y1="90" y2="90" />
+                <line class="grid" x1="28" x2="290" y1="49" y2="49" />
+                <line class="grid" x1="28" x2="290" y1="8" y2="8" />
+                <text class="tick" x="22" y="93.5" text-anchor="end">0</text>
+                <text class="tick" x="22" y="52.5" text-anchor="end">25</text>
+                <text class="tick" x="22" y="11.5" text-anchor="end">50</text>
+                <text class="tick" x="28" y="106" text-anchor="middle">10:00</text>
+                <text class="tick" x="115.3" y="106" text-anchor="middle">11:00</text>
+                <text class="tick" x="202.7" y="106" text-anchor="middle">12:00</text>
+                <text class="tick" x="290" y="106" text-anchor="middle">13:00</text>
+                <path class="series" d="M28,69.7 L115.3,52.3 L202.7,38.2 L290,26.2" />
+                <circle class="pt" r="3.6" cx="28" cy="69.7" data-demo-row="0" />
+                <circle class="pt" r="3.6" cx="115.3" cy="52.3" data-demo-row="1" />
+                <circle class="pt" r="3.6" cx="202.7" cy="38.2" data-demo-row="2" />
+                <circle class="pt" r="3.6" cx="290" cy="26.2" data-demo-row="3" />
+              </svg>
+            </div>
+            <ul class="ledger demo-ledger" aria-label="示意的逐時觀測">
+              <li><span class="row" data-demo-row="0"><span>10:00</span><span class="num val">12.4</span><span class="num aqi"><span class="swatch" style="background:var(--aqi-1)" title="良好"></span>40</span></span></li>
+              <li><span class="row" data-demo-row="1"><span>11:00</span><span class="num val">23.0</span><span class="num aqi"><span class="swatch" style="background:var(--aqi-2)" title="普通"></span>69</span></span></li>
+              <li><span class="row" data-demo-row="2"><span>12:00</span><span class="num val">31.6</span><span class="num aqi"><span class="swatch" style="background:var(--aqi-2)" title="普通"></span>91</span></span></li>
+              <li><span class="row" data-demo-row="3"><span>13:00</span><span class="num val">38.9</span><span class="num aqi"><span class="swatch" style="background:var(--aqi-3)" title="對敏感族群不健康"></span>110</span></span></li>
+            </ul>
+          </div>
+        </figure>
       </section>
 
       <section class="result hidden" id="result" aria-live="polite">
@@ -1119,18 +1403,22 @@
 
       const dashes = ["", "6 4", "2 3", "10 3 2 3"];
       const endLabels = [];
+      let ptIndex = 0;
       sites.forEach((sid, si) => {
         const pts = valid.filter((r) => r.site_id === sid).sort((a, b) => a.timestamp.localeCompare(b.timestamp));
         if (pts.length > 1) {
           const d = pts.map((p, i) => `${i ? "L" : "M"}${x(p.timestamp).toFixed(1)},${y(Number(p[metric])).toFixed(1)}`).join(" ");
-          svg += `<path class="series" d="${d}" stroke-dasharray="${dashes[si % dashes.length]}" />`;
+          const dash = dashes[si % dashes.length];
+          svg += dash
+            ? `<path class="series fade" d="${d}" stroke-dasharray="${dash}" />`
+            : `<path class="series draw" pathLength="1" d="${d}" />`;
         }
         if (multi) {
           const lastP = pts[pts.length - 1];
           endLabels.push({ x: x(lastP.timestamp) + 8, y: y(Number(lastP[metric])) + 4, name: lastP.site_name });
         }
         pts.forEach((p) => {
-          svg += `<circle class="pt" r="3.6" cx="${x(p.timestamp).toFixed(1)}" cy="${y(Number(p[metric])).toFixed(1)}" data-key="${esc(p.record_key)}"></circle>`;
+          svg += `<circle class="pt enter" style="--i:${Math.min(ptIndex++, 40)}" r="3.6" cx="${x(p.timestamp).toFixed(1)}" cy="${y(Number(p[metric])).toFixed(1)}" data-key="${esc(p.record_key)}"></circle>`;
         });
       });
       // keep end-of-line station names from overlapping
@@ -1145,6 +1433,7 @@
       setReadout(null);
 
       box.querySelectorAll(".pt").forEach((pt) => {
+        pt.addEventListener("animationend", () => pt.classList.remove("enter"), { once: true });
         pt.addEventListener("mouseenter", () => hover(pt.dataset.key, true));
         pt.addEventListener("mouseleave", () => hover(pt.dataset.key, false));
         pt.addEventListener("click", () => focusEvidence([pt.dataset.key], null));
@@ -1326,11 +1615,13 @@
             if (!byCounty.has(s.county)) byCounty.set(s.county, []);
             byCounty.get(s.county).push(s);
           });
-          $("stationSelect").innerHTML = [...byCounty].map(([county, list]) =>
+          const options = (picked) => [...byCounty].map(([county, list]) =>
             `<optgroup label="${esc(county)}">${list.map((s) =>
-              `<option value="${esc(s.site_name)}"${s.site_name === "前鎮" ? " selected" : ""}>${esc(s.site_name)}</option>`
+              `<option value="${esc(s.site_name)}"${s.site_name === picked ? " selected" : ""}>${esc(s.site_name)}</option>`
             ).join("")}</optgroup>`
           ).join("");
+          $("stationSelect").innerHTML = options("前鎮");
+          $("stationSelect2").innerHTML = options("小港");
         }
       } catch (err) {
         ds.innerHTML = `<div><dt>資料狀態</dt><dd class="is-warn">連不上分析服務。請在專案資料夾執行 python web_server.py 後重新整理。</dd></div>`;
@@ -1411,17 +1702,124 @@
       focusEvidence(btn.dataset.keys.split("\u0001"), btn);
     });
 
+    // ---------- builder open / close motion ----------
+    const builder = document.querySelector(".builder");
+    const builderPanel = $("builderPanel");
+    const builderGrid = $("builderGrid");
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let builderAnim = null;
+
+    [...builderGrid.children].forEach((el, i) => el.style.setProperty("--n", i));
+
+    builder.querySelector("summary").addEventListener("click", (e) => {
+      e.preventDefault();
+      const opening = !builder.classList.contains("is-open");
+      builder.classList.toggle("is-open", opening);
+
+      if (calm.matches) { builder.open = opening; return; }
+
+      // start from wherever an interrupted animation left the panel
+      const from = builder.open ? builderPanel.getBoundingClientRect().height : 0;
+      if (builderAnim) builderAnim.cancel();
+
+      if (opening) {
+        builder.open = true;
+        builderGrid.classList.remove("is-entering");
+        void builderGrid.offsetWidth; // restart the field stagger
+        builderGrid.classList.add("is-entering");
+        const to = builderPanel.scrollHeight;
+        builderAnim = builderPanel.animate(
+          [{ height: `${from}px` }, { height: `${to}px` }],
+          { duration: 320, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }
+        );
+      } else {
+        builderAnim = builderPanel.animate(
+          [{ height: `${from}px`, opacity: 1 }, { height: "0px", opacity: 0 }],
+          { duration: 220, easing: "cubic-bezier(0.4, 0, 1, 1)" }
+        );
+        builderAnim.onfinish = () => {
+          builder.open = false;
+          builderGrid.classList.remove("is-entering");
+        };
+      }
+      const done = builderAnim;
+      done.addEventListener("finish", () => { if (builderAnim === done) builderAnim = null; });
+    });
+
+    const builderMode = () => document.querySelector('input[name="builderMode"]:checked').value;
+
+    document.querySelectorAll('input[name="builderMode"]').forEach((radio) => {
+      radio.addEventListener("change", () => {
+        const mode = builderMode();
+        builderGrid.classList.remove("is-entering"); // let only the newly shown field animate
+        builderGrid.dataset.mode = mode;
+        $("stationLabel").textContent = mode === "compare" ? "第一個測站" : "測站";
+        $("startLabel").textContent = mode === "interpret" ? "時間" : "開始時間";
+        $("applyBuilderBtn").textContent =
+          { trend: "填入問題欄", compare: "填入比較問題", interpret: "填入解讀問題" }[mode];
+      });
+    });
+
     $("applyBuilderBtn").addEventListener("click", () => {
       const st = $("stationSelect").value;
+      const st2 = $("stationSelect2").value;
       const pol = $("pollutantSelect").value;
       const d = $("dateInput").value;
       const ts = $("startTimeInput").value;
       const te = $("endTimeInput").value;
-      if (st && d && ts && te) {
-        $("queryInput").value = `請分析${st}站 ${d} ${ts} 到 ${te} 的 ${pol} 趨勢？`;
-        $("queryInput").focus();
+      const err = $("errorBox");
+      err.classList.add("hidden");
+
+      const mode = builderMode();
+      if (!st || !d || !ts || (mode !== "interpret" && !te)) {
+        err.textContent = mode === "interpret"
+          ? "選單還沒填完：測站、日期和時間都要選。"
+          : "選單還沒填完：測站、日期與開始、結束時間都要選。";
+        err.classList.remove("hidden");
+        return;
       }
+
+      if (mode === "interpret") {
+        $("queryInput").value = `請問${st}站 ${d} ${ts} 的空氣品質如何？`;
+      } else if (mode === "compare") {
+        if (!st2 || st2 === st) {
+          err.textContent = "比較需要兩個不同的測站，換一個「和哪一站比」。";
+          err.classList.remove("hidden");
+          $("stationSelect2").focus();
+          return;
+        }
+        const what = pol === "AQI" ? "AQI" : `${pol} 濃度`;
+        $("queryInput").value = `比較${st}站與${st2}站 ${d} ${ts} 到 ${te} 的 ${what}誰比較嚴重？`;
+      } else {
+        $("queryInput").value = `請分析${st}站 ${d} ${ts} 到 ${te} 的 ${pol} 趨勢？`;
+      }
+      $("queryInput").focus();
     });
+
+    // ---------- demo in the empty state ----------
+    const demo = $("demo");
+    let demoTouched = false;
+
+    function demoPress(btn) {
+      demo.querySelectorAll(".is-hit").forEach((el) => el.classList.remove("is-hit"));
+      demo.querySelectorAll(".ev").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+      if (!btn) return;
+      demo.querySelectorAll(`[data-demo-row="${btn.dataset.demo}"]`).forEach((el) => el.classList.add("is-hit"));
+    }
+
+    demo.addEventListener("click", (e) => {
+      const btn = e.target.closest(".ev");
+      if (!btn) return;
+      demoTouched = true;
+      demoPress(btn.getAttribute("aria-pressed") === "true" ? null : btn);
+    });
+
+    // One unprompted moment: shortly after load, the demo points one number at its row.
+    setTimeout(() => {
+      if (!demoTouched && !$("emptyState").classList.contains("hidden")) {
+        demoPress(demo.querySelector('.ev[data-demo="1"]'));
+      }
+    }, 1200);
 
     loadBootstrap();
   </script>
