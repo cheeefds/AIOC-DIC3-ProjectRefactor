@@ -1,7 +1,7 @@
 # 🇹🇼 台灣空氣品質證據分析代理人 (Taiwan AQI Evidence Agent)
 
 [![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/)
-[![Tests Passing](https://img.shields.io/badge/tests-25%20passed-brightgreen.svg)](#單元測試與品質保證)
+[![Tests Passing](https://img.shields.io/badge/tests-30%20passed-brightgreen.svg)](#單元測試與品質保證)
 [![Zero External Dependencies](https://img.shields.io/badge/dependencies-standard--library%20only-success.svg)](#環境需求與安裝)
 [![Architecture](https://img.shields.io/badge/architecture-Tool--Augmented%20Agent-orange.svg)](#系統架構)
 [![Benchmark Fidelity](https://img.shields.io/badge/evidence%20fidelity-100%25-brightgreen.svg)](#基準測試與評估成效)
@@ -21,6 +21,7 @@
 - [專案目錄結構](#-專案目錄結構)
 - [環境需求與安裝](#-環境需求與安裝)
 - [快速上手與 CLI 使用說明](#-快速上手與-cli-使用說明)
+- [網頁介面與 Vercel 部署說明](#-網頁介面與-vercel-部署說明)
 - [單元測試與品質保證](#-單元測試與品質保證)
 - [領域守門規範與設計哲學](#-領域守門規範與設計哲學)
 - [Agent 端到端管線處理流程範例](#-agent-端到端管線處理流程範例)
@@ -126,7 +127,7 @@
 - **`deduplicator.py`**：以 `(SiteId, DataCreationDate)` 進行分組。無衝突之重複列自動合併；數值分歧之衝突列隔離至 `data/processed/aqi_2026_conflicts.csv`，產出乾淨之 `aqi_2026_clean.csv` 與清潔審計報告 `cleaning_report.md`。
 
 ### 2. 時空檢索與測站解析 (`src/retrieval/`)
-- **`stations.py` & `station_resolver.py`**：內建環境部 88 座空氣品質監測站之標準代碼、中英文名稱、所屬縣市與地理坐標。支援同義詞模糊匹配（如輸入「前鎮」、「前鎮測站」、「Qianzhen」皆能精準對應至 `SiteId: 58`）。
+- **`stations.py` & `station_resolver.py`**：內建環境部 88 座空氣品質監測站之標準代碼、中英文名稱、所屬縣市與地理坐標。支援同義詞模糊匹配（如輸入「前鎮」、「前鎮測站」、「Qianzhen」皆能精準對應至 `SiteId: 57`）。
 - **`retriever.py`**：高效檢索指定測站與時間區間的觀測列，支援列級來源記錄（檔案名稱與列號追溯）。
 
 ### 3. 領域規則約束與確定性分析 (`src/domain/`, `src/analytics/`)
@@ -138,9 +139,15 @@
 - **`baseline.py` / `comparison.py` / `trend.py`**：由 Python 函式計算平均值、最大/最小值、主要污染物佔比、站點排名比對、時序趨勢斜率等，禁止 LLM 自行計算。
 
 ### 4. 受限生成與證據校驗 (`src/agent/`)
-- **`gemini_client.py`**：基於 Python 標準庫 `urllib.request` 封裝 Google AI Studio REST API，讀取 `.env` 變數，具備自動異常處理與重試機制。
+- **`planner.py`**：意圖解析與時空條件抽取，支援完整日期區間與同日縮寫時間範圍（如 `2026-10-25 10:00 到 14:00`）。
+- **`gemini_client.py`**：基於 Python 標準庫 `urllib.request` 封裝 Google AI Studio REST API，透過 HTTP Header `x-goog-api-key` 傳送金鑰（同時支援新版 `AQ.` 與傳統 `AIza...` 格式），讀取 `.env` 變數並提供異常降級處理。
 - **`response_generator.py`**：透過嚴格的 System Instruction 要求模型僅能基於提供的 Evidence 撰寫回答；若連線不可用則自動切換至確定性結構化樣板輸出。
-- **`evidence_guard.py`**：從生成文本中提取所有數值與百分比，與原始檢索與分析數據進行嚴格核對，計算 `provenance_fidelity`，若發現幻覺數字立即標記。
+- **`evidence_guard.py`**：在遮罩日期／時間字串後提取所有數值與百分比，與原始檢索與確定性計算數據逐一核對，並以單次區間切片標記未支持數值、計算 `provenance_fidelity`。
+
+### 5. Web API 與前端介面 (`src/web/`, `api/`, `public/`)
+- **`src/web/service.py`**：單例快取 `TaiwanAQIEvidenceAgent` 與資料集，供本地伺服器與 Vercel Serverless Functions 共用。
+- **`api/*.py` & `web_server.py`**：零第三方依賴的 JSON API（`/api/health`、`/api/stations`、`/api/ask`）與本地開發伺服器。
+- **`public/index.html`**：互動式繁體中文網頁介面，包含快速測試範例、條件組裝器、SVG 走勢圖表與原始觀測證據表。
 
 ---
 
@@ -155,7 +162,7 @@
 | **無依據主張率 (Unsupported-claim Rate)** | `85.0%` | `0.0%` | **`0.0%`** | 越低越好 (↓) |
 | **邊界守門與拒答率 (Limitation Accuracy)** | `13.3%` | `100.0%` | **`100.0%`** | 越高越好 (↑) |
 
-> 完整評估記錄與錯誤分類可參閱 [`benchmark/evaluation_report.md`](file:///c:/Users/user/Downloads/新增資料夾/AIOC-DIC3-ProjectRefactor/benchmark/evaluation_report.md)。
+> 完整評估記錄與錯誤分類可參閱 [`benchmark/evaluation_report.md`](benchmark/evaluation_report.md)。
 
 ---
 
@@ -164,9 +171,20 @@
 ```text
 AIOC-DIC3-ProjectRefactor/
 ├── cli.py                        # 根目錄便利 CLI 入口
+├── web_server.py                 # 本地測試網頁伺服器 (http://127.0.0.1:8000)
+├── vercel.json                   # Vercel Serverless 函式與路由設定
+├── requirements.txt              # Python 依賴宣告 (零第三方套件)
+├── .vercelignore                 # Vercel 部署忽略清單
 ├── .env.example                  # 環境變數設定範本 (Google AI Studio)
 ├── .env                          # 本地環境變數設定檔 (已列入 .gitignore)
 ├── .gitignore                    # Git 忽略設定
+├── api/                          # Vercel Python Serverless 端點
+│   ├── _utils.py                 # 共用 JSON 回應與請求解析工具
+│   ├── ask.py                    # POST /api/ask
+│   ├── health.py                 # GET /api/health
+│   └── stations.py               # GET /api/stations
+├── public/                       # 靜態前端網頁資源
+│   └── index.html                # 互動式 Web UI (Markdown + SVG 圖表 + 證據表)
 ├── benchmark/
 │   ├── questions.json            # 60 題黃金測試集 (45 題問答 + 15 題拒答)
 │   ├── benchmark_data.py         # 基準測試資料載入與格式定義
@@ -174,8 +192,8 @@ AIOC-DIC3-ProjectRefactor/
 ├── data/
 │   ├── raw/                      # 原始環境部 AQX_P_488 逐月 CSV (不進 Git)
 │   └── processed/
-│       ├── aqi_2026_clean.csv    # 清洗合併後之標準資料集 (606,137 筆)
-│       ├── aqi_2026_conflicts.csv# 隔離之數值衝突列 (13 組 / 26 筆)
+│       ├── aqi_2026_clean.csv    # 清洗合併後之標準資料集 (610,762 筆)
+│       ├── aqi_2026_conflicts.csv# 隔離之數值衝突列 (8 組 / 16 筆)
 │       └── cleaning_report.md    # 原始資料審計與清洗報告
 ├── eval/
 │   ├── metrics.py                # 評估量化指標計算函式
@@ -186,8 +204,8 @@ AIOC-DIC3-ProjectRefactor/
 │   └── update_stations.py        # 88 測站目錄更新與同步腳本
 ├── src/
 │   ├── agent/
-│   │   ├── gemini_client.py      # Google AI Studio Gemini API 客戶端 (零第三方依賴)
-│   │   ├── query_parser.py       # 查詢意圖解析器
+│   │   ├── gemini_client.py      # Google AI Studio Gemini API 客戶端 (x-goog-api-key)
+│   │   ├── planner.py            # 查詢意圖與時空區間解析器
 │   │   ├── response_generator.py # 受限生成與樣板備援
 │   │   ├── evidence_guard.py     # 事後行級證據查核防線
 │   │   └── pipeline.py           # 代理人端到端管線核心
@@ -206,17 +224,21 @@ AIOC-DIC3-ProjectRefactor/
 │   │   ├── aqi_rules.py          # 台灣環境部 AQI 分級與防護標準
 │   │   ├── guardrails.py         # 因果/醫療/資料邊界守門規則
 │   │   └── time_windows.py       # 時間窗口處理
-│   └── retrieval/
-│       ├── retriever.py          # 時空逐時觀測資料檢索器
-│       ├── station_resolver.py   # 測站別名解析器
-│       ├── stations.py           # 88 座測站中英文與坐標靜態元資料
-│       └── station_catalog_extracted.json
-└── tests/                        # 完整單元測試套件 (25 項測試通過)
+│   ├── retrieval/
+│   │   ├── retriever.py          # 時空逐時觀測資料檢索器
+│   │   ├── station_resolver.py   # 測站別名解析器
+│   │   ├── stations.py           # 88 座測站中英文與坐標靜態元資料
+│   │   └── station_catalog_extracted.json
+│   └── web/
+│       ├── __init__.py
+│       └── service.py            # 本地與 Vercel 共用之 Web 服務層
+└── tests/                        # 完整單元測試套件 (30 項測試通過)
     ├── test_agent.py
     ├── test_data_prep.py
     ├── test_domain_rules.py
     ├── test_gemini_client.py
-    └── test_retrieval_and_analytics.py
+    ├── test_retrieval_and_analytics.py
+    └── test_web_service.py
 ```
 
 ---
@@ -234,9 +256,9 @@ AIOC-DIC3-ProjectRefactor/
    ```powershell
    Copy-Item .env.example .env
    ```
-3. 在 `.env` 中填入金鑰與選擇模型：
+3. 在 `.env` 中填入金鑰與選擇模型（Google AI Studio 目前發放 `AQ.` 開頭金鑰，亦相容傳統 `AIza...` 格式，程式皆會透過 `x-goog-api-key` Header 傳送）：
    ```ini
-   GEMINI_API_KEY=AIzaSyYourActualAPIKeyHere
+   GEMINI_API_KEY=AQ.YourActualAPIKeyHere
    GEMINI_MODEL=gemini-2.5-flash-lite
    GEMINI_TEMPERATURE=0.2
    ```
@@ -292,19 +314,45 @@ python eval/runner.py
 
 ---
 
+## 🌐 網頁介面與 Vercel 部署說明
+
+本專案提供零外部套件依賴的互動式網頁前端（`public/index.html`）與相容 Vercel Python Serverless 的 API 路由（`api/*.py`）。
+
+### 1. 本地啟動測試網頁
+```bash
+python web_server.py
+# 若 8000 埠已被佔用，可指定其他埠號：
+python web_server.py --port 8080
+```
+啟動時會預載入清洗後的資料集（若無完整 CSV 則自動退回示範資料集），看到 `本地測試網頁已啟動：http://127.0.0.1:8000` 後，即可在瀏覽器開啟 `http://127.0.0.1:8000`。
+
+### 2. API 端點一覽
+| 方法與路徑 | 說明 |
+| :--- | :--- |
+| `GET /api/health` | 回傳資料載入模式、筆數、時間範圍與 Gemini 連線狀態 |
+| `GET /api/stations` | 回傳 88 座測站標準目錄供前端選單使用 |
+| `POST /api/ask` | 接收 `{"query": "..."}`，回傳分析結果、Evidence Guard 檢核、圖表數值與追蹤日誌 |
+
+### 3. 部署至 Vercel 注意事項
+- 專案已附帶 `vercel.json`、`requirements.txt`、`api/*.py` 與 `.vercelignore`。
+- 請於 Vercel 專案的 **Environment Variables** 設定 `GEMINI_API_KEY`（以及選填 `GEMINI_MODEL`）。
+- 若完整 `data/processed/aqi_2026_clean.csv`（約 110 MB）超過 Vercel Serverless 函式部署體積或冷啟動上限，建議於雲端部署前改以精簡/分月切片資料或外部資料庫（如 Supabase / Turso / Blob）提供查詢；未附帶完整 CSV 時，`src/web/service.py` 會自動切換為示範資料模式。
+
+---
+
 ## 🧪 單元測試與品質保證
 
-本專案具備嚴謹的單元測試覆蓋，涵蓋資料清洗、經緯度修復、衝突隔離、測站別名解析、AQI 規則、因果與醫療守門、Gemini Client 以及 Agent 端到端流程。
+本專案具備嚴謹的單元測試覆蓋，涵蓋資料清洗、經緯度修復、衝突隔離、測站別名解析、AQI 規則、因果與醫療守門、Gemini Client、Web 服務層以及 Agent 端到端流程。
 
 執行完整測試套件：
 ```bash
-python -m unittest discover tests
+python -m unittest discover -s tests -v
 ```
 
 輸出範例：
 ```text
 ----------------------------------------------------------------------
-Ran 25 tests in 0.862s
+Ran 30 tests in 3.992s
 
 OK
 ```
@@ -341,8 +389,8 @@ OK
 | :---: | :--- | :--- | :--- |
 | **1** | `guardrails.py` | 守門檢核 — 無觸發醫療/因果歸因關鍵字 | ✅ 通過 |
 | **2** | `planner.py` | 意圖解析 → `intent=trend`, `pollutant=pm2_5` | 解析結構化 `QueryPlan` |
-| **3** | `station_resolver.py` | 「西屯」→ 模糊匹配 → `SiteId: 29`（臺中市西屯站） | 測站唯一解析 |
-| **4** | `retriever.py` | 以 `(SiteId=29, 2026-03-01 08:00 ~ 12:00)` 查詢清洗資料集 | 回傳 5 筆 `RetrievedRow` |
+| **3** | `station_resolver.py` | 「西屯」→ 模糊匹配 → `SiteId: 32`（臺中市西屯站） | 測站唯一解析 |
+| **4** | `retriever.py` | 以 `(SiteId=32, 2026-03-01 08:00 ~ 12:00)` 查詢清洗資料集 | 回傳 5 筆 `RetrievedRow` |
 | **5** | `trend.py` | 確定性計算：起始值、結束值、淨變化量、百分比、極值、平均 | `TrendResult` |
 | **6** | `baseline.py` | 持續性基準線：以 t₀ 為恆定預測，計算偏差殘差 (MAD) | `PersistenceBaselineResult` |
 | **7** | `response_generator.py` | 組裝確定性事實 → 嘗試 Gemini 受限生成（失敗則使用樣板） | 草稿文本 |
@@ -376,9 +424,9 @@ OK
 支援多種輸入形式（同義詞、簡稱、全名、英文），例如：
 
 ```text
-「前鎮」、「前鎮站」、「前鎮測站」 → SiteId: 58（高雄市前鎮區）
-「西屯」、「台中西屯」              → SiteId: 29（臺中市西屯區）
-「板橋」、「板橋站」                → SiteId: 9 （新北市板橋區）
+「前鎮」、「前鎮站」、「前鎮測站」 → SiteId: 57（高雄市前鎮區）
+「西屯」、「台中西屯」              → SiteId: 32（臺中市西屯區）
+「板橋」、「板橋站」                → SiteId: 6 （新北市板橋區）
 ```
 
 ---
@@ -414,15 +462,15 @@ $$I_p = \frac{I_{high} - I_{low}}{C_{high} - C_{low}} \times (C_p - C_{low}) + I
 
 | 統計項目 | 數值 |
 | :--- | :---: |
-| 原始資料總列數 | **970,296** 筆 |
-| 清洗後獨立觀測數 | **606,137** 筆 |
+| 原始資料總列數 | **979,537** 筆 |
+| 清洗後獨立觀測數 | **610,762** 筆 |
 | 涵蓋測站數（唯一 SiteId） | **88** 站 |
 | 經緯度回推修復之 SiteId | 4 筆 |
-| 隔離之數值衝突組數 | **13** 組（26 筆變異紀錄） |
+| 隔離之數值衝突組數 | **8** 組（16 筆變異紀錄） |
 | 合併之無衝突重複列 | 自動合併 |
-| 清洗腳本 | [`scripts/clean_aqi_data.py`](file:///c:/Users/user/Downloads/新增資料夾/AIOC-DIC3-ProjectRefactor/scripts/clean_aqi_data.py) |
-| 完整審計報告 | [`data/processed/cleaning_report.md`](file:///c:/Users/user/Downloads/新增資料夾/AIOC-DIC3-ProjectRefactor/data/processed/cleaning_report.md) |
-| 衝突紀錄明細 | [`data/processed/aqi_2026_conflicts.csv`](file:///c:/Users/user/Downloads/新增資料夾/AIOC-DIC3-ProjectRefactor/data/processed/aqi_2026_conflicts.csv) |
+| 清洗腳本 | [`scripts/clean_aqi_data.py`](scripts/clean_aqi_data.py) |
+| 完整審計報告 | [`data/processed/cleaning_report.md`](data/processed/cleaning_report.md) |
+| 衝突紀錄明細 | [`data/processed/aqi_2026_conflicts.csv`](data/processed/aqi_2026_conflicts.csv) |
 
 > **注意**：原始 CSV 與清洗後資料集因檔案尺寸較大，已列入 `.gitignore` 不隨版本庫提交。可從[環境部開放資料平台](https://data.moenv.gov.tw/dataset/detail/aqx_p_488)重新下載原始資料，再執行 `python cli.py --clean` 進行完整清洗流程。
 
@@ -459,10 +507,11 @@ $$I_p = \frac{I_{high} - I_{low}}{C_{high} - C_{low}} \times (C_p - C_{low}) + I
 <summary><strong>Q4：Evidence Guard 是如何運作的？</strong></summary>
 
 Evidence Guard 是系統的**事後行級數值校驗防線**，運作流程為：
-1. 從代理人生成的回答草稿中，以正則表達式提取所有出現的數值（整數、浮點數、百分比）。
-2. 將每個提取到的數值與 `verified_numbers` 集合（包含所有原始觀測值與確定性計算結果）進行逐一比對（允許 ±0.05 容差）。
-3. 若發現文本中有任何數值無法對應到已知事實，則標記為「未支持數值」(`⚠️此數值缺乏原始觀測證據支持`)。
-4. 計算 `provenance_fidelity`（已驗證數值 ÷ 總提取數值），100% 代表完全忠實。
+1. 先遮罩日期與時間字串（如 `2026-05-15 14:00`、`5月15日`），避免日曆與時鐘數字被誤判為污染濃度。
+2. 從代理人生成的回答草稿中提取所有數值（整數、浮點數、百分比）及其字元區間。
+3. 將每個提取到的數值與 `verified_numbers` 集合（包含所有原始觀測值、確定性計算結果、筆數與測站 ID）進行逐一比對（允許 ±0.05 容差）。
+4. 若發現文本中有任何數值無法對應到已知事實，則於該精確字元區間單次插入「未支持數值」標記 (`[⚠️此數值缺乏原始觀測證據支持]`)。
+5. 計算 `provenance_fidelity`（已驗證數值 ÷ 總提取數值），100% 代表完全忠實。
 </details>
 
 <details>
