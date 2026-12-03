@@ -66,7 +66,7 @@ def main():
     parser.add_argument("--query", "-q", type=str, help="Single query to ask the agent")
     parser.add_argument("--interactive", "-i", action="store_true", help="Start interactive terminal session")
     parser.add_argument("--clean", action="store_true", help="Run raw MOENV AQX_P_488 data cleaning pipeline")
-    parser.add_argument("--benchmark", action="store_true", help="Execute 60-question evaluation benchmark")
+    parser.add_argument("--benchmark", action="store_true", help="Execute the 75-question evaluation benchmark (benchmark/questions.json)")
     parser.add_argument("--rescore", action="store_true",
                         help="Re-score saved benchmark answers (evaluation_results.json) without calling Gemini")
     parser.add_argument("--csv", type=str, default=None, help="Custom clean CSV dataset path")

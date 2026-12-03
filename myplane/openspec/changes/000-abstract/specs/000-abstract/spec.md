@@ -10,4 +10,4 @@ The abstract SHALL integrate all six A-to-Z rhetorical elements within a single 
 
 #### Scenario: Verify abstract elements
 - **WHEN** the abstract is evaluated
-- **THEN** it explicitly states WHO background (A), LLM hallucination rate (B), Tool-augmented Agent cure (C), composite key development (D), 60-question benchmark (E), and 970k data audit / 13 conflict isolation findings (F)
+- **THEN** it explicitly states WHO background (A), LLM hallucination rate (B), Tool-augmented Agent cure (C), composite key development (D), 75-question benchmark (E), and 970k data audit / 13 conflict isolation findings (F)

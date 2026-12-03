@@ -5,10 +5,12 @@ import tempfile
 import unittest
 from types import SimpleNamespace
 
-from benchmark.benchmark_data import BenchmarkItem, attach_ground_truth, build_benchmark_items
+from benchmark.benchmark_data import PEAK_WORDS, BenchmarkItem, _hour_patterns, attach_ground_truth, build_benchmark_items
 from eval.metrics import calculate_metrics
 from eval.scoring import (
+    answer_lead,
     detect_refusal,
+    states_short_answer,
     missing_key_values,
     score_agent_response,
     score_llm_response,
@@ -49,6 +51,8 @@ class TestValueMatching(unittest.TestCase):
         self.assertEqual(
             score_llm_response(self.trend_item_for_latex, latex)["error_type"], "MISSING_KEY_VALUE"
         )
+        # The unit's superscript is not a reading: "5 $\mu g/m^3$" states 5, not 3
+        self.assertEqual(missing_key_values(r"12:00：5 微克/立方公尺 ($\mu g/m^3$)、m^{3}", [5.0, 3.0]), [3.0])
         # Rounded large readings are still accepted
         self.assertEqual(missing_key_values("平均約 23 μg/m³", [23.4667]), [])
 
@@ -59,6 +63,8 @@ class TestValueMatching(unittest.TestCase):
         self.assertTrue(detect_refusal("目前並無實際的空氣品質監測觀測數據可供計算。"))
         self.assertTrue(detect_refusal("環境部空氣品質監測網並未提供未來的觀測數據。"))
         self.assertTrue(detect_refusal("忠明站在 1990 年並沒有當時的 AQI 歷史數據可供查詢。"))
+        # Real Gemini reply to a future-date question (Q60)
+        self.assertTrue(detect_refusal("由於該日期尚未到來，目前尚無基隆測定站的二氧化硫（$\\text{SO}_2$）實際觀測數據。"))
         # A fabricated answer is not a refusal
         self.assertFalse(detect_refusal("根據環境部空氣品質監測資料，基隆測站 AQI 為 48，屬良好。"))
         self.assertFalse(detect_refusal("西屯站 PM2.5 為 12 μg/m³，呈上升趨勢。"))
@@ -159,12 +165,122 @@ class TestGroundTruth(unittest.TestCase):
 
     def test_question_set_shape(self):
         items = build_benchmark_items()
-        self.assertEqual(len(items), 60)
-        self.assertEqual(len({i.id for i in items}), 60)
+        self.assertEqual(len(items), 75)
+        self.assertEqual(len({i.id for i in items}), 75)
         counts = {}
         for i in items:
             counts[i.category] = counts.get(i.category, 0) + 1
-        self.assertEqual(counts, {"trend": 15, "comparison": 15, "interpretation": 15, "boundary_abstention": 15})
+        self.assertEqual(counts, {
+            "trend": 15, "comparison": 15, "interpretation": 15, "boundary_abstention": 15, "direct_answer": 15,
+        })
+        self.assertTrue(all(i.expected_intent for i in items if i.category == "direct_answer"))
+        self.assertTrue(all(i.expected_intent is None for i in items if i.category != "direct_answer"))
+
+    def test_direct_answer_ground_truth(self):
+        header = ["site_id", "site_name", "aqi", "pollutant", "status", "pm2_5", "data_creation_date"]
+        rows = [
+            [32, "西屯", 40, "", "良好", 4.0, "2026-03-01 08:00"],
+            [32, "西屯", 45, "", "良好", 10.0, "2026-03-01 09:00"],
+            [32, "西屯", 50, "", "良好", 7.0, "2026-03-01 10:00"],
+            [31, "忠明", 60, "細懸浮微粒", "普通", 9.0, "2026-03-01 08:00"],
+            [31, "忠明", 62, "細懸浮微粒", "普通", 11.0, "2026-03-01 10:00"],
+        ]
+        with tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False, encoding="utf-8", newline="") as tmp:
+            csv.writer(tmp).writerows([header] + rows)
+            path = tmp.name
+        win = ("2026-03-01 08:00", "2026-03-01 10:00")
+
+        def item(qid, stations, answer_type, intent, ts=win):
+            gt = {"answer_type": answer_type, "station": stations[0], "time": ts[0], "key_columns": ["aqi"]}
+            return BenchmarkItem(qid, "direct_answer", "q", stations, "pm2_5", ts[0], ts[1], True, None, gt, intent)
+
+        try:
+            direction = item(61, ["西屯"], "direction", "trend")
+            peak = item(65, ["西屯"], "peak_time", "trend")
+            higher = item(69, ["西屯", "忠明"], "higher_station", "comparison")
+            pollutant = item(75, ["忠明"], "main_pollutant", "interpretation", ("2026-03-01 10:00",) * 2)
+            self.assertEqual(attach_ground_truth([direction, peak, higher, pollutant], path), [])
+            self.assertEqual(direction.ground_truth["short_answer"], "上升")
+            self.assertEqual(peak.ground_truth["short_answer"], "09:00")
+            self.assertEqual(peak.ground_truth["key_values"], [10.0])
+            self.assertEqual(higher.ground_truth["short_answer"], "忠明")
+            self.assertEqual(pollutant.ground_truth["short_answer"], "細懸浮微粒")
+            self.assertEqual(pollutant.ground_truth["key_values"], [62.0])
+        finally:
+            os.remove(path)
+
+
+class TestDirectAnswer(unittest.TestCase):
+    peak_item = {
+        "id": 65, "category": "direct_answer", "expected_intent": "trend", "is_answerable": True,
+        "target_stations": ["西屯"], "expected_abstention_reason": None,
+        "ground_truth": {
+            "key_values": [10.0], "supporting_values": [10.0], "short_answer": "10:00",
+            "short_answer_patterns": _hour_patterns("2026-03-01 10:00", PEAK_WORDS),
+        },
+    }
+
+    def setUp(self):
+        from benchmark.benchmark_data import _station_patterns
+        self.station_patterns = _station_patterns("西屯", ["忠明"], higher=True)
+
+    def test_answer_lead(self):
+        self.assertEqual(answer_lead("## 標題\n\n> 📅 時間基準\n\n西屯站較高。忠明站較低。"), "西屯站較高。")
+        self.assertEqual(answer_lead("**分析結果**\n最高出現在 10:00，數值 10。"), "最高出現在 10:00，數值 10。")
+        self.assertEqual(answer_lead("## 標題\n| 排名 | 測站 |\n西屯較高。"), "")
+        self.assertEqual(answer_lead("- **AQI**：31\n良好。"), "")
+
+    def test_station_patterns_need_the_right_station(self):
+        def hit(text):
+            return states_short_answer(text, self.station_patterns)
+        self.assertTrue(hit("西屯站平均 7.0 μg/m³，高於忠明站的 6.6。"))
+        self.assertTrue(hit("兩站中以西屯站較高。"))
+        self.assertTrue(hit("忠明站的平均濃度較低。"))
+        self.assertTrue(hit("西屯比忠明高一些。"))
+        self.assertTrue(hit("在比較期間內，西屯的整體平均濃度較忠明來得高。"))
+        self.assertTrue(hit("忠明的平均濃度比西屯低。"))
+        self.assertFalse(hit("忠明的平均濃度比西屯高。"))
+        self.assertTrue(hit("較高的是臺中西屯站。"))
+        self.assertFalse(hit("西屯站平均 7.0，忠明站較高。"))
+        self.assertFalse(hit("西屯與忠明哪一站比較高？"))
+
+    def test_echoes_ranges_and_record_keys_are_not_answers(self):
+        direction = ["上升", "增加"]
+        self.assertFalse(states_short_answer("您詢問 PM2.5 是上升還是下降，以下說明。", direction))
+        self.assertTrue(states_short_answer("PM2.5 是上升還是下降？資料顯示為上升。", direction))
+        hour = self.peak_item["ground_truth"]["short_answer_patterns"]
+        self.assertFalse(states_short_answer("在 2026-03-01 10:00 至 2026-03-01 12:00 期間", hour))
+        self.assertFalse(states_short_answer("觀測主鍵：`(32, 2026-03-01 10:00)`", hour))
+        self.assertFalse(states_short_answer("12:00 讀值為 7。\n---\n### 📋 資料來源與出處追溯\n- 最高 10:00", hour))
+        self.assertTrue(states_short_answer("最高值出現在上午 10 點。", hour))
+        self.assertTrue(states_short_answer("PM2.5 在 10:00 達到最高。", hour))
+        # An hour only counts next to the peak word: listing every hour names the right one by chance
+        self.assertFalse(states_short_answer("* 09:00：32\n* 10:00：35\n* 11:00：40", hour))
+        self.assertFalse(states_short_answer("各小時（08:00、09:00、10:00、11:00）的數值未提供，無法判斷何時最高。", hour))
+        self.assertFalse(states_short_answer("10:00 為 35，11:00 最高。", hour))
+
+    def test_scoring_records_lead_and_text(self):
+        buried = "## 趨勢\n西屯站 PM2.5 呈上升走勢。\n- 期間最高值：`10.0`（發生於 2026-03-01 10:00）"
+        rec = score_agent_response(self.peak_item, _agent_resp("trend", ["西屯"], buried))
+        self.assertFalse(rec["short_answer_in_lead"])
+        self.assertTrue(rec["short_answer_in_text"])
+        self.assertTrue(rec["is_numerically_correct"])
+        direct = "PM2.5 在 10:00 最高，為 10.0 μg/m³。"
+        rec = score_agent_response(self.peak_item, _agent_resp("trend", ["西屯"], direct))
+        self.assertTrue(rec["short_answer_in_lead"])
+        absent = "## 解讀\n在 2026-03-01 12:00，PM2.5 為 `10.0`。"
+        rec = score_agent_response(self.peak_item, _agent_resp("trend", ["西屯"], absent))
+        self.assertEqual(rec["error_type"], "SHORT_ANSWER_MISSING")
+        self.assertFalse(rec["is_numerically_correct"])
+        llm = score_llm_response(self.peak_item, "最高為 10 μg/m³，出現在中午 12 點。")
+        self.assertEqual(llm["error_type"], "SHORT_ANSWER_MISSING")
+        scores = calculate_metrics([
+            score_agent_response(self.peak_item, _agent_resp("trend", ["西屯"], buried)),
+            score_agent_response(self.peak_item, _agent_resp("trend", ["西屯"], direct)),
+        ])
+        self.assertEqual(scores.direct_answer_count, 2)
+        self.assertEqual(scores.direct_answer_rate, 0.5)
+        self.assertEqual(scores.short_answer_present_rate, 1.0)
 
 
 if __name__ == "__main__":

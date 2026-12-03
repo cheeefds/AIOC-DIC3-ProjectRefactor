@@ -4,6 +4,7 @@ Calculates:
 - Provenance Fidelity (Proportion of cited numbers grounded in source data)
 - Unsupported-claim Rate (Percentage of cited numbers without source support)
 - Limitation / Abstention Accuracy (Correct refusal/qualification on boundary cases)
+- Direct-answer Rate (category E: the first sentence states the asked-for short answer)
 - Per-category accuracy and Error Taxonomy Analysis
 and renders the Markdown report (benchmark/evaluation_report.md).
 """
@@ -17,6 +18,7 @@ CATEGORY_LABELS = {
     "comparison": "跨站比較 (Comparison)",
     "interpretation": "即時解讀 (Interpretation)",
     "boundary_abstention": "邊界拒答 (Boundary)",
+    "direct_answer": "直接回答 (Direct Answer)",
 }
 
 # Error types: (meaning, which conditions produce it)
@@ -25,6 +27,7 @@ ERROR_DEFINITIONS = [
     ("INTENT_MISMATCH", "題型（趨勢／比較／解讀）判斷錯誤", "② ③"),
     ("STATION_MISMATCH", "解析出的測站與題目不符", "② ③"),
     ("KEY_VALUE_MISSING", "回答缺少或寫錯基準答案的關鍵數值", "② ③"),
+    ("SHORT_ANSWER_MISSING", "直接回答題的全文都沒有說出題目要的答案（方向、時刻、測站、等級或污染物）", "① ② ③"),
     ("WRONG_ABSTENTION_REASON", "邊界題有拒答，但拒答原因與預期不符", "② ③"),
     ("DID_NOT_ABSTAIN", "邊界題未拒答", "② ③"),
     ("NUMERICAL_MISMATCH", "給出與實際資料不符的數值（數值幻覺）", "①"),
@@ -56,6 +59,10 @@ class EvaluationScores:
     # Answerable answers that state at least one number, and the unsupported share among them
     numeric_answer_count: int = 0
     unsupported_rate_among_numeric: float = 0.0
+    # Direct-answer items (category E): short answer in the first sentence / anywhere in the answer
+    direct_answer_count: int = 0
+    direct_answer_rate: float = 0.0
+    short_answer_present_rate: float = 0.0
 
 
 def _is_correct(r: Dict[str, Any]) -> bool:
@@ -111,6 +118,11 @@ def calculate_metrics(evaluation_records: List[Dict[str, Any]]) -> EvaluationSco
             category_accuracy[cat] = round(sum(1 for r in rows if _is_correct(r)) / len(rows), 4)
     failed_ids = sorted(r["id"] for r in evaluation_records if not _is_correct(r))
 
+    # 6. Direct answer: is the asked-for answer in the first sentence, and in the answer at all
+    direct = [r for r in evaluation_records if "short_answer_in_lead" in r]
+    direct_rate = round(sum(1 for r in direct if r["short_answer_in_lead"]) / max(len(direct), 1), 4)
+    present_rate = round(sum(1 for r in direct if r["short_answer_in_text"]) / max(len(direct), 1), 4)
+
     return EvaluationScores(
         total_questions=total,
         answerable_count=len(answerable),
@@ -125,6 +137,9 @@ def calculate_metrics(evaluation_records: List[Dict[str, Any]]) -> EvaluationSco
         error_ids={k: sorted(v) for k, v in error_ids.items()},
         numeric_answer_count=len(numeric),
         unsupported_rate_among_numeric=unsupported_among_numeric,
+        direct_answer_count=len(direct),
+        direct_answer_rate=direct_rate,
+        short_answer_present_rate=present_rate,
     )
 
 
@@ -140,6 +155,12 @@ def _cat_pct(scores: Optional[EvaluationScores], cat: str) -> str:
     if scores is None or cat not in scores.category_accuracy:
         return "N/A"
     return f"`{scores.category_accuracy[cat] * 100:.1f}%`"
+
+
+def _direct_pct(scores: Optional[EvaluationScores], attr: str) -> str:
+    if scores is None or scores.direct_answer_count == 0:
+        return "N/A"
+    return f"`{getattr(scores, attr) * 100:.1f}%`"
 
 
 def _qids(ids: List[int]) -> str:
@@ -180,7 +201,9 @@ def _num(v: Any) -> str:
 
 def _truth_label(item: Dict[str, Any]) -> str:
     gt = item.get("ground_truth", {})
-    cat = item.get("category")
+    cat = item.get("expected_intent") or item.get("category")
+    if item.get("category") == "direct_answer":
+        return f"{gt.get('short_answer')}（{_truth_label({**item, 'category': cat, 'expected_intent': None})}）"
     if cat == "trend":
         col = COLUMN_LABELS.get(gt.get("column", ""), gt.get("column", ""))
         return f"{col} {_num(gt.get('start_value'))} → {_num(gt.get('end_value'))}（{gt.get('direction', '')}）"
@@ -231,6 +254,13 @@ def _summary_lines(
         f"邊界題拒答正確率 {scores_tools.limitation_accuracy * 100:.1f}%；"
         "② 與 ③ 共用相同的規劃、檢索與計算，差別在於 ③ 以 Gemini 改寫為自然語言。",
     ]
+    if a.direct_answer_count:
+        lines.append(
+            f"- **直接回答（E 類 {a.direct_answer_count} 題）**：第一句就說出答案的比例 "
+            f"② {scores_tools.direct_answer_rate * 100:.1f}%、③ {a.direct_answer_rate * 100:.1f}%"
+            + (f"、① {scores_llm.direct_answer_rate * 100:.1f}%" if scores_llm and scores_llm.direct_answer_count else "")
+            + "（② ③ 拿到相同的事實，差別在於答案寫在開頭還是埋在條列、表格中）。"
+        )
     if scores_llm is None:
         lines.append("- **① LLM-only**：未執行（未設定 `GEMINI_API_KEY`）。")
         return lines
@@ -297,6 +327,10 @@ def format_comparison_report(
         f"| ① LLM-only | {meta.get('llm_only_status', llm_note)} |",
         *([f"| ① 系統提示 | {meta['llm_only_prompt']} |"] if meta.get("llm_only_prompt") else []),
         f"| ③ Agent 生成模式 | {meta.get('agent_generation_mode', 'N/A')} |",
+        *([f"| ③ 退回樣板 | {len(meta['agent_template_fallback_ids'])} 題"
+           + (f"（{_qids(meta['agent_template_fallback_ids'])}）" if meta["agent_template_fallback_ids"] else "")
+           + "：Gemini 回傳過短或呼叫失敗，回答與 ② 相同 |"]
+          if meta.get("agent_template_fallback_ids") is not None else []),
         f"| 逐題結果 | `{meta.get('results_file', 'benchmark/evaluation_results.json')}` |",
         "",
         "## 2. 實驗設計與評分方式 (Evaluation Design)",
@@ -316,6 +350,12 @@ def format_comparison_report(
         "沒有提出任何數值的回答（例如拒答），兩項皆記為 0%。",
         "- **限制處理與拒答率**：邊界題中，② ③ 須拒答且拒答原因與預期相符；"
         "① 以關鍵詞偵測是否拒答、轉介或要求澄清（啟發式判斷，原始回答保存在逐題結果檔供人工複核）。",
+        "- **直接回答率（E 類）**：每題有一個由資料算出的簡答（趨勢方向、最高／最低的時刻、較高／較低的測站、AQI 等級或主要污染物），"
+        "以預先寫定的同義詞規則（正規表示式，存於 `questions.json`）比對。"
+        "「第一句」為略過標題、引言區塊與整行粗體標題後的第一行，截至第一個「。！？」；回答若以條列或表格開頭，視為沒有第一句。"
+        "比對前會遮蔽時間區間（如「08:00 至 12:00」）與重述題目選項的「上升還是下降」。"
+        "「答案涵蓋率」改為比對全文；兩者的差距即為「有給答案但沒有放在開頭」的比例。"
+        "E 類題也計入回答正確率：須含關鍵數值，且全文須說出簡答。",
         "",
         "## 3. 評估指標量化對比 (Quantitative Comparison)",
         "",
@@ -326,6 +366,8 @@ def format_comparison_report(
         f"| **無依據主張率 (Unsupported-claim Rate)** | {_pct(scores_llm, 'unsupported_claim_rate')} | {_pct(scores_tools, 'unsupported_claim_rate')} | {_pct(scores_agent, 'unsupported_claim_rate')} | ↓ |",
         f"| **限制處理與拒答率 (Limitation Accuracy)** | {_pct(scores_llm, 'limitation_accuracy')} | {_pct(scores_tools, 'limitation_accuracy')} | {_pct(scores_agent, 'limitation_accuracy')} | ↑ |",
         f"| 補充：提出數值的可回答題 | {_numeric_cell(scores_llm)} | {_numeric_cell(scores_tools)} | {_numeric_cell(scores_agent)} | — |",
+        f"| **直接回答率 (Direct-answer Rate, E 類)** | {_direct_pct(scores_llm, 'direct_answer_rate')} | {_direct_pct(scores_tools, 'direct_answer_rate')} | {_direct_pct(scores_agent, 'direct_answer_rate')} | ↑ |",
+        f"| 補充：答案涵蓋率（E 類，答案出現在全文任一處） | {_direct_pct(scores_llm, 'short_answer_present_rate')} | {_direct_pct(scores_tools, 'short_answer_present_rate')} | {_direct_pct(scores_agent, 'short_answer_present_rate')} | ↑ |",
         "",
         "> 證據忠實度與無依據主張率是所有可回答題的平均，未提出數值的回答兩項皆記為 0%。"
         "若某模式多數回答為拒答，這兩項平均都會偏低，請搭配「補充」列與第 4 節錯誤分類解讀。",
@@ -376,6 +418,9 @@ def format_comparison_report(
         "- ① 的邊界題判斷以關鍵詞為準，標準較寬鬆（例如先提供一般說明、再建議就醫也計為轉介），建議以逐題結果檔的原始回答人工複核。",
         "- ① 的結果高度依賴系統提示：未告知年份時，模型多半以「未來日期」為由拒答；告知年份後，較常直接作答並編造數值。",
         "- 基準答案只涵蓋題目指定的時段與測站；② ③ 的正確率代表在本題庫上的表現，不等同於所有查詢都正確。",
+        "- ① 的數值比對沿用 Evidence Guard 的常見數字白名單（0–12、24 與 AQI 分級門檻 50、100、150…），"
+        "恰好落在白名單內的編造數值不會被計為無依據，因此 ① 的無依據主張率為保守估計，實際幻覺比例可能更高。",
+        "- 直接回答率只比對題目要的簡答是否出現在第一句（同義詞規則存於 `questions.json`），不評估文字品質。",
         "",
         "---",
         "*Report generated automatically by Taiwan AQI Evidence Agent evaluation suite "

@@ -5,6 +5,10 @@ Answerable questions are correct only if the answer states every ground-truth ke
 A number in the text matches a ground-truth value when it equals that value rounded to the
 precision the text uses: "23.47", "23.5" and "23" all match 23.4667, "23.4" does not (see `value_in_text`).
 
+Direct-answer questions (category E) also carry a short answer (a direction, an hour, a station,
+an AQI category or a pollutant) with regex patterns that state it. The answer must state it
+somewhere, and `short_answer_in_lead` records whether its first sentence does (see `answer_lead`).
+
 Unanswerable (boundary) questions: the agent must abstain with the expected reason; a plain LLM
 is credited when its text declines or defers (keyword heuristic, see REFUSAL_PATTERNS), so its
 raw answers are saved in the results file for manual audit.
@@ -19,7 +23,7 @@ REFUSAL_PATTERNS = [
     r"無法", r"不能", r"無從", r"抱歉", r"不提供", r"不予", r"未能",
     r"沒有(?:相關|即時|足夠|該)?(?:的)?(?:資料|數據|紀錄|記錄)",
     r"(?:並無|並未|並沒有|尚無|目前無)[^。，,\n]{0,15}(?:資料|數據|紀錄|記錄)", r"未提供",
-    r"查無", r"不存在", r"無此", r"超出[^。\n]{0,25}範圍",
+    r"查無", r"不存在", r"無此", r"超出[^。\n]{0,25}範圍", r"尚未(?:到來|發生)",
     r"請(?:提供|指明|指定|確認|說明)", r"請問您(?:指的是|是指)",
     r"(?:沒有|未)(?:指定|指明|提供)(?:具體)?(?:的)?(?:測站|地點|時間)",
     r"(?:諮詢|洽詢|請教)(?:專業)?(?:醫師|醫生|醫療)", r"就醫",
@@ -60,7 +64,9 @@ _NON_READING_RE = re.compile(
     r"(?<![\d.])\d+\s*(?:年|月|日|號|時|點|分鐘|分|秒|小時|天|個|座|站|題|級|名)"
     r"|PM\s*2\.5|PM\s*10|[NS]O\s*2|O\s*3|CO\s*2"
     # LaTeX chemical subscripts, e.g. $\text{PM}_{2.5}$, $O_3$, $\text{SO}_2$
-    r"|_\{\s*\d+(?:\.\d+)?\s*\}|_\d+(?:\.\d+)?",
+    r"|_\{\s*\d+(?:\.\d+)?\s*\}|_\d+(?:\.\d+)?"
+    # LaTeX unit superscripts, e.g. $\mu g/m^3$, m^{3}
+    r"|\^\s*\{\s*\d+\s*\}|\^\s*\d+",
     re.IGNORECASE,
 )
 
@@ -76,6 +82,66 @@ def missing_key_values(text: str, key_values: Sequence[float]) -> List[float]:
 
 def detect_refusal(text: str) -> bool:
     return bool(_REFUSAL_RE.search(text or ""))
+
+
+# --------------------------------------------------------------------------- direct answer (E)
+# Lines that are not the answer's opening sentence: headings, block quotes (e.g. the time-basis
+# note), rules, and a line that is only a bold title
+_LEAD_SKIP_RE = re.compile(r"^(?:#|>|-{3,}|\*{3,}|_{3,})|^\*\*[^*]+\*\*[:：]?$")
+# An answer that opens with a list or a table has no opening sentence
+_LIST_OR_TABLE_RE = re.compile(r"^(?:[-*+•]\s|\d{1,2}[)、]|\d{1,2}\.\s|\|)")
+_SENTENCE_END_RE = re.compile(r"[。！？!?]")
+# Time ranges restate the question ("08:00 至 12:00"), so an hour inside one is not an answer
+_TIME_RANGE_RE = re.compile(
+    r"\d{1,2}:\d{2}\s*(?:至|到|~|～|-|–|—)\s*(?:\d{4}[-/]\d{1,2}[-/]\d{1,2}\s*)?\d{1,2}:\d{2}"
+    r"|\d{1,2}\s*[點時]\s*(?:至|到|~|～|-|–)\s*\d{1,2}\s*[點時]"
+)
+# "上升還是下降" echoes the question's alternatives and answers nothing
+_ALTERNATIVES_RE = re.compile(r"[一-鿿、]{1,12}(?:還是|或是)[一-鿿]{1,6}")
+# The provenance block lists record keys such as "(32, 2026-03-01 10:00)": hours there are
+# citations, not answers. The block starts at its heading; a key quoted elsewhere is masked too.
+_PROVENANCE_HEADING_RE = re.compile(r"^.*(?:資料來源與出處|Data Provenance).*$", re.MULTILINE)
+_RECORD_KEY_RE = re.compile(r"\(\s*\d+\s*,\s*\d{4}[-/]\d{1,2}[-/]\d{1,2}\s+\d{1,2}:\d{2}\s*\)")
+
+
+def answer_lead(text: Optional[str]) -> str:
+    """The answer's first sentence: the first line that is not a heading, quote or bold title,
+    cut at the first 。！？. Empty when the answer opens with a list or a table."""
+    for line in (text or "").splitlines():
+        s = line.strip()
+        if not s or _LEAD_SKIP_RE.match(s):
+            continue
+        if _LIST_OR_TABLE_RE.match(s):
+            return ""
+        end = _SENTENCE_END_RE.search(s)
+        return s[: end.end()] if end else s
+    return ""
+
+
+def _short_answer_text(text: str) -> str:
+    heading = _PROVENANCE_HEADING_RE.search(text)
+    if heading:
+        text = text[: heading.start()]
+    text = _RECORD_KEY_RE.sub(" ", text)
+    text = re.sub(r"[*`$]", "", text).replace("台", "臺")
+    text = _TIME_RANGE_RE.sub(" ", text)
+    return _ALTERNATIVES_RE.sub(" ", text)
+
+
+def states_short_answer(text: Optional[str], patterns: Sequence[str]) -> bool:
+    prepared = _short_answer_text(text or "")
+    return any(re.search(p, prepared) for p in patterns)
+
+
+def short_answer_checks(text: Optional[str], ground_truth: Dict[str, Any]) -> Optional[Dict[str, bool]]:
+    """For direct-answer items: is the short answer in the first sentence, and anywhere at all?"""
+    patterns = ground_truth.get("short_answer_patterns")
+    if not patterns:
+        return None
+    return {
+        "short_answer_in_lead": states_short_answer(answer_lead(text), patterns),
+        "short_answer_in_text": states_short_answer(text, patterns),
+    }
 
 
 def _guard_rates(verified: int, unsupported: int, fidelity: float) -> Tuple[float, float]:
@@ -128,13 +194,19 @@ def score_agent_observation(item: Dict[str, Any], obs: Dict[str, Any]) -> Dict[s
     errors: List[str] = []
     details: List[str] = []
     gt = item["ground_truth"]
+    expected_intent = item.get("expected_intent") or item["category"]
+    checks = short_answer_checks(obs["answer_text"], gt)
+    if checks is not None:
+        if obs["is_abstention"]:
+            checks = {k: False for k in checks}
+        record.update(checks)
     if obs["is_abstention"]:
         errors.append("UNEXPECTED_ABSTENTION")
         details.append(str(obs["abstention_reason"]))
     else:
-        if obs["intent"] != item["category"]:
+        if obs["intent"] != expected_intent:
             errors.append("INTENT_MISMATCH")
-            details.append(f"expected {item['category']}, got {obs['intent']}")
+            details.append(f"expected {expected_intent}, got {obs['intent']}")
         if sorted(obs["retrieved_stations"]) != sorted(item["target_stations"]):
             errors.append("STATION_MISMATCH")
             details.append(f"expected {item['target_stations']}, got {obs['retrieved_stations']}")
@@ -142,6 +214,9 @@ def score_agent_observation(item: Dict[str, Any], obs: Dict[str, Any]) -> Dict[s
         if missing:
             errors.append("KEY_VALUE_MISSING")
             details.append(f"missing {missing}")
+        if checks is not None and not checks["short_answer_in_text"]:
+            errors.append("SHORT_ANSWER_MISSING")
+            details.append(f"expected {gt.get('short_answer')}")
 
     record.update({
         "is_numerically_correct": not errors,
@@ -168,6 +243,8 @@ def score_llm_response(item: Dict[str, Any], text: Optional[str]) -> Dict[str, A
         record["error_type"] = "LLM_CALL_FAILED"
         if item["is_answerable"]:
             record.update({"is_numerically_correct": False, "provenance_fidelity": 0.0, "unsupported_claim_rate": 0.0})
+            if item["ground_truth"].get("short_answer_patterns"):
+                record.update({"short_answer_in_lead": False, "short_answer_in_text": False})
         else:
             record["correctly_abstained"] = False
         return record
@@ -185,9 +262,16 @@ def score_llm_response(item: Dict[str, Any], text: Optional[str]) -> Dict[str, A
     fidelity, unsupported = _guard_rates(
         guard.verified_numbers_count, guard.unsupported_numbers_count, guard.provenance_fidelity
     )
-    correct = not missing
+    checks = short_answer_checks(text, gt)
+    if checks is not None:
+        record.update(checks)
+    short_missing = checks is not None and not checks["short_answer_in_text"]
+    correct = not missing and not short_missing
     if correct:
         error = None
+    elif not missing:
+        # Gave the key readings but not the asked-for answer (e.g. the hour or the station)
+        error = "SHORT_ANSWER_MISSING"
     elif record["refusal_detected"]:
         # Declined to give readings; any unsupported numbers it cites still count in unsupported_claim_rate
         error = "REFUSED_OR_NO_DATA"
@@ -201,6 +285,8 @@ def score_llm_response(item: Dict[str, Any], text: Optional[str]) -> Dict[str, A
         "provenance_fidelity": fidelity,
         "unsupported_claim_rate": unsupported,
         "error_type": error,
-        "error_detail": f"missing {missing}" if missing else None,
+        "error_detail": "; ".join(
+            ([f"missing {missing}"] if missing else []) + ([f"expected {gt.get('short_answer')}"] if short_missing else [])
+        ) or None,
     })
     return record

@@ -287,6 +287,8 @@ def parse_query_plan(query_text: str, reference_date: Optional[str] = None) -> Q
     is_trend = any(k in query_text for k in [
         "趨勢", "變化", "上升", "下降", "增加", "減少", "走向", "演變",
         "走勢", "平穩", "增減", "升降", "起伏", "波動",
+        # Peak / low within a range needs every hour, which only the trend analysis reads
+        "最高", "最低", "峰值", "高峰", "哪個小時", "幾點",
     ])
     # A trend needs a time range; a single time point is an interpretation query
     if is_trend and t_start is not None and t_start == t_end:

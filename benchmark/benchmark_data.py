@@ -1,9 +1,12 @@
-"""60-Question Fixed Benchmark Dataset for Taiwan AQI Evidence Agent.
+"""75-Question Fixed Benchmark Dataset for Taiwan AQI Evidence Agent.
 Covers:
-- 15 Trend queries
-- 15 Station comparison queries
-- 15 AQI/pollutant interpretation queries
-- 15 Data-limitation / boundary / guardrail queries
+- 15 Trend queries (1-15)
+- 15 Station comparison queries (16-30)
+- 15 AQI/pollutant interpretation queries (31-45)
+- 15 Data-limitation / boundary / guardrail queries (46-60)
+- 15 Direct-answer queries (61-75, category E): each asks for one short answer such as a
+  direction, an hour, a station or an AQI category, and scoring checks whether the answer's
+  first sentence states it (see eval/scoring.py)
 
 Ground truth for answerable questions is computed directly from the cleaned CSV
 with the standard `csv` module (independent of the agent's retrieval/analytics code):
@@ -13,6 +16,7 @@ import argparse
 import csv
 import json
 import os
+import re
 from dataclasses import asdict, dataclass
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -29,7 +33,7 @@ TREND_STABLE_THRESHOLD = 0.5
 @dataclass
 class BenchmarkItem:
     id: int
-    category: str  # "trend", "comparison", "interpretation", "boundary_abstention"
+    category: str  # "trend", "comparison", "interpretation", "boundary_abstention", "direct_answer"
     query: str
     target_stations: List[str]
     pollutant: str
@@ -38,6 +42,8 @@ class BenchmarkItem:
     is_answerable: bool
     expected_abstention_reason: Optional[str]  # None if answerable
     ground_truth: Dict[str, Any]
+    # Planner intent the question needs when it differs from category (direct_answer items)
+    expected_intent: Optional[str] = None
 
 def build_benchmark_items() -> List[BenchmarkItem]:
     items: List[BenchmarkItem] = []
@@ -176,7 +182,158 @@ def build_benchmark_items() -> List[BenchmarkItem]:
             ground_truth={"abstention": True, "reason": reason}
         ))
 
+    # 5. Direct-answer queries (61-75): one short answer each, see DIRECT_ANSWER_TYPES.
+    # Picked so the answer is unique (no tied hours or tied means) and, for hour questions,
+    # not at either end of the window.
+    window = ("2026-03-01 08:00", "2026-03-01 12:00")
+    direct_queries = [
+        # Trend direction
+        (61, "西屯站 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5 是上升還是下降？", ["西屯"], "pm2_5", window, "direction"),
+        (62, "安南站 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5 是上升還是下降？", ["安南"], "pm2_5", window, "direction"),
+        (63, "南投站 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5 整體是上升、下降還是持平？", ["南投"], "pm2_5", window, "direction"),
+        (64, "竹山站 2026-03-01 08:00 至 2026-03-01 12:00 的 AQI 是上升還是下降？", ["竹山"], "aqi", window, "direction"),
+        # Peak / lowest hour
+        (65, "西屯站 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5 哪個小時最高？", ["西屯"], "pm2_5", window, "peak_time"),
+        (66, "善化站 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5 哪個小時最高？", ["善化"], "pm2_5", window, "peak_time"),
+        (67, "員林站 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5 在幾點最高？", ["員林"], "pm2_5", window, "peak_time"),
+        (68, "忠明站 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5 哪個小時最低？", ["忠明"], "pm2_5", window, "low_time"),
+        # Which station is higher / lower
+        (69, "西屯與忠明 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5，哪一站比較高？", ["西屯", "忠明"], "pm2_5", window, "higher_station"),
+        (70, "楠梓與左營 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5，哪一站比較高？", ["楠梓", "左營"], "pm2_5", window, "higher_station"),
+        (71, "板橋與萬華 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5，哪一站比較低？", ["板橋", "萬華"], "pm2_5", window, "lower_station"),
+        (72, "嘉義、朴子、新港三站 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5，哪一站最高？", ["嘉義", "朴子", "新港"], "pm2_5", window, "higher_station"),
+        # AQI category / main pollutant at one hour
+        (73, "西屯站 2026-03-01 10:00 的 AQI 屬於哪個等級？", ["西屯"], "aqi", ("2026-03-01 10:00",) * 2, "aqi_status"),
+        (74, "林森站 2026-03-01 10:00 的 AQI 屬於哪個等級？", ["林森"], "aqi", ("2026-03-01 10:00",) * 2, "aqi_status"),
+        (75, "萬華站 2026-03-01 10:00 的主要污染物是什麼？", ["萬華"], "aqi", ("2026-03-01 10:00",) * 2, "main_pollutant"),
+    ]
+    for qid, qtext, st, pol, (ts, te), answer_type in direct_queries:
+        intent = DIRECT_ANSWER_TYPES[answer_type]
+        items.append(BenchmarkItem(
+            id=qid,
+            category="direct_answer",
+            query=qtext,
+            target_stations=st,
+            pollutant=pol,
+            time_start=ts,
+            time_end=te,
+            is_answerable=True,
+            expected_abstention_reason=None,
+            # interpretation ground truth reads key_columns; filled by attach_ground_truth()
+            ground_truth={"answer_type": answer_type, "station": st[0], "time": ts, "key_columns": ["aqi"]},
+            expected_intent=intent,
+        ))
+
     return items
+
+
+# Direct-answer type -> planner intent whose ground truth it builds on
+DIRECT_ANSWER_TYPES = {
+    "direction": "trend",
+    "peak_time": "trend",
+    "low_time": "trend",
+    "higher_station": "comparison",
+    "lower_station": "comparison",
+    "aqi_status": "interpretation",
+    "main_pollutant": "interpretation",
+}
+
+# Words that state each trend direction
+DIRECTION_WORDS = {
+    "上升": ["上升", "增加", "升高", "上揚", "攀升", "走高", "變高", "增高"],
+    "下降": ["下降", "減少", "降低", "下滑", "走低", "變低", "回落"],
+    "平穩": ["平穩", "持平", "穩定", "無明顯", "沒有明顯", "差不多", "維持"],
+}
+# Dataset pollutant label -> ways an answer may name it
+POLLUTANT_WORDS = {
+    "細懸浮微粒": ["細懸浮微粒", r"PM\s*2\.5"],
+    "懸浮微粒": [r"(?<!細)懸浮微粒", r"PM\s*10"],
+    "臭氧八小時": ["臭氧", r"O\s*3"],
+    "二氧化氮": ["二氧化氮", r"NO\s*2", "NO₂"],
+    "二氧化硫": ["二氧化硫", r"SO\s*2", "SO₂"],
+}
+HIGHER_WORDS = "較高|最高|高於|比較高|偏高|較嚴重|最嚴重|較差|最差"
+LOWER_WORDS = "較低|最低|低於|比較低|偏低|較佳|最佳|較好|最好"
+
+
+PEAK_WORDS = "最高|峰值|高峰|最大"
+LOW_WORDS = "最低|最小|低點|谷值"
+
+
+def _hour_patterns(timestamp: str, words: str) -> List[str]:
+    """Patterns that name the hour of "2026-03-01 09:00" as the peak (or low): "最高出現在 09:00",
+    "9 點最高", "期間最高值：27.0（發生於 2026-03-01 09:00）".
+
+    A bare hour does not count: an answer listing every hour's reading ("* 09:00：32") names the
+    right hour whether or not it says which one was highest. Between the hour and the peak word
+    there may be no other time and no sentence or line break.
+    """
+    hour = int(timestamp[11:13])
+    hour_re = rf"(?:(?<![\d:])0?{hour}:00(?!\d)|(?<![\d.:]){hour}\s*[點時](?!\d))"
+    gap = r"(?:(?!\d{1,2}:\d{2}|\d{1,2}\s*[點時])[^。；;？?\n]){0,30}"
+    return [rf"{hour_re}{gap}(?:{words})", rf"(?:{words}){gap}{hour_re}"]
+
+
+def _station_patterns(winner: str, others: List[str], higher: bool) -> List[str]:
+    """Patterns that say `winner` is the higher (or, with higher=False, the lower) station.
+
+    "西屯站平均 7.0，高於忠明站" / "較高的是西屯" / "西屯比忠明高", and with two stations
+    also the mirror statement "忠明站較低". The text between a station and the comparison
+    word may not name another station, so "西屯 7.0，忠明較高" does not credit 西屯.
+    """
+    words, opposite = (HIGHER_WORDS, LOWER_WORDS) if higher else (LOWER_WORDS, HIGHER_WORDS)
+    adj, opp_adj = ("高", "低") if higher else ("低", "高")
+    names = "|".join(map(re.escape, [winner] + others))
+    gap = rf"(?:(?!{names})[^。；;與和及跟？?\n]){{0,15}}"
+    w = re.escape(winner)
+    patterns = [rf"{w}{gap}(?:{words})", rf"(?:{words}){gap}{w}"]
+    for other in others:
+        o = re.escape(other)
+        # "西屯比忠明高", "西屯的平均濃度較忠明來得高"
+        patterns.append(rf"{w}{gap}(?:比|較){o}站?(?:還|更|來得|要)?{adj}")
+        if len(others) == 1:
+            patterns.append(rf"{o}{gap}(?:{opposite})")
+            patterns.append(rf"{o}{gap}(?:比|較){w}站?(?:還|更|來得|要)?{opp_adj}")
+    return patterns
+
+
+def _direct_answer_truth(item: BenchmarkItem, truth: Dict[str, Any], data: "Dict[str, Dict[str, Row]]") -> Dict[str, Any]:
+    """Short answer, regex patterns that state it, and the key values that back it up."""
+    answer_type = item.ground_truth["answer_type"]
+    extra: Dict[str, Any] = {"answer_type": answer_type}
+    if truth.get("data_missing"):
+        return {**extra, "short_answer": None, "short_answer_patterns": []}
+
+    if answer_type == "direction":
+        short = truth["direction"]
+        patterns = DIRECTION_WORDS[short]
+    elif answer_type in ("peak_time", "low_time"):
+        points = _window(data.get(truth["station"], {}), item.time_start or "", item.time_end or "", truth["column"])
+        target = truth["max"] if answer_type == "peak_time" else truth["min"]
+        times = [ts for ts, v in points if v == target]
+        if len(times) > 1:
+            extra["tied_times"] = times
+        short = times[0][11:16]
+        words = PEAK_WORDS if answer_type == "peak_time" else LOW_WORDS
+        patterns = [p for ts in times for p in _hour_patterns(ts, words)]
+        extra["key_values"] = [target]
+    elif answer_type in ("higher_station", "lower_station"):
+        ranking = truth["ranking"]
+        pick = ranking[0] if answer_type == "higher_station" else ranking[-1]
+        rival = ranking[1] if answer_type == "higher_station" else ranking[-2]
+        if pick["mean"] == rival["mean"]:
+            extra["tied_stations"] = [pick["station"], rival["station"]]
+        short = pick["station"]
+        others = [r["station"] for r in ranking if r["station"] != short]
+        patterns = _station_patterns(short, others, higher=answer_type == "higher_station")
+    elif answer_type == "aqi_status":
+        short = truth["status"]
+        patterns = [re.escape(short)] if short else []
+    else:  # main_pollutant
+        short = truth["main_pollutant"]
+        patterns = POLLUTANT_WORDS.get(short, [re.escape(short)]) if short else []
+
+    return {**extra, "short_answer": short, "short_answer_patterns": patterns}
 
 Row = Dict[str, Optional[float]]
 
@@ -312,7 +469,11 @@ def attach_ground_truth(items: List[BenchmarkItem], clean_csv_path: str) -> List
     for it in items:
         if not it.is_answerable:
             continue
-        truth = builders[it.category](it, data)
+        truth = builders[it.expected_intent or it.category](it, data)
+        if it.category == "direct_answer":
+            truth.update(_direct_answer_truth(it, truth, data))
+            if not truth["short_answer"] or truth.get("tied_times") or truth.get("tied_stations"):
+                print(f"WARNING: Q{it.id} has no unique short answer: {truth.get('tied_times') or truth.get('tied_stations') or 'no data'}")
         truth["source"] = os.path.basename(clean_csv_path)
         it.ground_truth = truth
         if truth.get("data_missing"):

@@ -1,5 +1,5 @@
 """Multi-Condition Benchmark Runner for Taiwan AQI Evidence Agent.
-Evaluates the 60 benchmark questions across 3 conditions:
+Evaluates the benchmark questions (benchmark/questions.json) across 3 conditions:
 1. LLM-only (Gemini answers the bare question, with no data, tools or domain rules)
 2. Deterministic Tools Only (agent pipeline with template output, no LLM)
 3. Tool-augmented Evidence Agent (full proposed architecture)
@@ -76,6 +76,13 @@ def _write_outputs(
     results_json_path: Optional[str],
     items: Optional[List[Dict[str, Any]]] = None,
 ) -> str:
+    if str(metadata.get("agent_generation_mode", "")).startswith("Gemini"):
+        # ③ answers identical to ② were not rewritten by Gemini (reply too short or call failed)
+        tools_text = {r["id"]: r.get("answer_text") for r in res_tools}
+        metadata = {**metadata, "agent_template_fallback_ids": sorted(
+            r["id"] for r in res_agent
+            if r.get("is_answerable") and not r.get("is_abstention") and r.get("answer_text") == tools_text.get(r["id"])
+        )}
     scores_llm = calculate_metrics(res_llm) if res_llm is not None else None
     scores_tools = calculate_metrics(res_tools)
     scores_agent = calculate_metrics(res_agent)

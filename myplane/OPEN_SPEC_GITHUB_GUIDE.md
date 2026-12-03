@@ -16,7 +16,7 @@ myplane/openspec/
 │   ├── data-preparation/spec.md   # 資料清洗、去重與衝突隔離規格
 │   ├── deterministic-analytics/spec.md # 確定性數值運算與基準規格
 │   ├── domain-rules/spec.md        # 環境部 AQI 法定規則與守門規格
-│   ├── evaluation-benchmark/spec.md# 60 題評測集與多模式評估規格
+│   ├── evaluation-benchmark/spec.md# 75 題評測集與多模式評估規格
 │   ├── evidence-retrieval/spec.md  # 測站解析與切片檢索規格
 │   ├── github-openspec-integration/spec.md # GitHub Actions CI 自動化驗證規格
 │   └── overleaf-draft/spec.md      # Overleaf 論文與 MCP 工具協作規格

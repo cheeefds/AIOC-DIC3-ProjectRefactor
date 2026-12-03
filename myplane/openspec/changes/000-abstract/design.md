@@ -6,5 +6,5 @@ The abstract is written as a single dense paragraph in IEEE conference format ad
 - **[B] But (Challenge)**: ACL 2025 finding of 3%--86% LLM numerical hallucinations, lack of Taiwan statutory checks in prior agents (Neuro-Air).
 - **[C] Cure (Proposed Solution)**: Tool-augmented Evidence Agent decoupling language from arithmetic.
 - **[D] Development (Method)**: Composite key $(SiteId, DataCreationDate)$, dual-layer Evidence Guard, evidence-linked abstention.
-- **[E] Experiments (Evaluation)**: 60-question Taiwan benchmark (45 answerable + 15 abstention cases) across 3 modes.
+- **[E] Experiments (Evaluation)**: 75-question Taiwan benchmark (60 answerable + 15 abstention cases) across 3 modes.
 - **[F] Findings (Outcomes)**: 970,296 raw rows audited, 13 conflict groups isolated, 100% numerical accuracy and zero hallucination verified.

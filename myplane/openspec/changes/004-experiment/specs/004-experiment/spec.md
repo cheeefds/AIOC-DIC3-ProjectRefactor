@@ -6,8 +6,8 @@ Specifies the metrics, baseline configurations, benchmark execution, and results
 ## ADDED Requirements
 
 ### Requirement: Quantitative Evaluation Framework and Table II
-The Experiment section SHALL define the 4 target metrics, compare the 3 evaluation modes over the 60-item benchmark, and provide Table II.
+The Experiment section SHALL define the 5 target metrics, compare the 3 evaluation modes over the 75-item benchmark, and provide Table II.
 
 #### Scenario: Table II rendering
 - **WHEN** Section IV is rendered
-- **THEN** it contains Table II reporting Numerical Accuracy, Provenance Fidelity, Unsupported Claims, and Abstention Accuracy across LLM-only, Deterministic Tools, and Proposed Agent
+- **THEN** it contains Table II reporting Numerical Accuracy, Provenance Fidelity, Unsupported Claims, Abstention Accuracy, and Direct-Answer Rate across LLM-only, Deterministic Tools, and Proposed Agent

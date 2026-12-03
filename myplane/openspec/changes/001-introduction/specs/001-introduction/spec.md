@@ -10,4 +10,4 @@ The Introduction section SHALL follow the G~L logical progression and explicitly
 
 #### Scenario: Verify introduction contributions
 - **WHEN** Section I is read
-- **THEN** it explicitly enumerates: (1) reproducible data preparation, (2) deterministic analytics suite and Evidence Guard, (3) 60-question benchmark, and (4) comparative empirical validation
+- **THEN** it explicitly enumerates: (1) reproducible data preparation, (2) deterministic analytics suite and Evidence Guard, (3) 75-question benchmark, and (4) comparative empirical validation

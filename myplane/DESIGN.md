@@ -35,8 +35,8 @@ Living design document for the Proposal and implementation phases. Decisions mar
 此架構的創新之處，在於不是僅將 LLM 與 RAG 結合，而是將「語言理解」與「數值可信性」徹底分離，並以台灣 AQI 規則作為領域約束。
 
 #### Experiments（Evaluation）
-本研究規劃建立 60 題台灣在地空品測試集，包含：
-- **45 題可回答題**：涵蓋單一測站即時或歷史 AQI、主要污染物、濃度變化、跨日比較、區域概況及 AQI 等級判定。
+本研究建立 75 題台灣在地空品測試集，包含：
+- **60 題可回答題**（趨勢、跨站比較、AQI／污染物解讀、直接回答各 15 題）：涵蓋單一測站即時或歷史 AQI、主要污染物、濃度變化、跨日比較、區域概況及 AQI 等級判定。
 - **15 題資料不足／衝突／拒答題**：涵蓋測站不存在、時間超出資料範圍、欄位缺漏、同一觀測鍵值數值衝突，以及無法由既有規則安全推論的問題。
 
 實驗將比較三種模式：
@@ -189,7 +189,7 @@ Operational rules must cite an authoritative source or peer-reviewed study in `P
 
 ## 11. Evaluation plan
 
-Use a fixed 60-question benchmark: 45 answerable questions (15 trend, 15 station comparison, 15 AQI/pollutant interpretation) and 15 cases with insufficient/conflicting data or unsupported causal/medical premises. Generate expected values with deterministic queries and manually inspect a sample.
+Use a fixed 75-question benchmark: 60 answerable questions (15 trend, 15 station comparison, 15 AQI/pollutant interpretation, 15 direct-answer) and 15 cases with insufficient/conflicting data or unsupported causal/medical premises. Generate expected values with deterministic queries and manually inspect a sample.
 
 Compare three conditions:
 

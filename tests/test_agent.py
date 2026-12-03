@@ -174,6 +174,17 @@ class TestAgentWorkflow(unittest.TestCase):
         # A county with a single station resolves to it
         self.assertEqual([s.site_name for s in parse_query_plan("澎湖 2026-01-10 10:00 的 PM2.5？").resolved_stations], ["馬公"])
 
+    def test_peak_hour_questions_use_trend_analysis(self):
+        # The peak or low of a range needs every hour, not just the last record
+        window = "西屯站 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5"
+        for ask in ("哪個小時最高？", "在幾點最高？", "哪個小時最低？"):
+            self.assertEqual(parse_query_plan(f"{window} {ask}").intent, "trend", ask)
+        # A single hour stays an interpretation query, and two stations stay a comparison
+        self.assertEqual(parse_query_plan("西屯站 2026-03-01 10:00 的 PM2.5 是否為今日最高？").intent, "interpretation")
+        self.assertEqual(
+            parse_query_plan("嘉義、朴子 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5，哪一站最高？").intent, "comparison"
+        )
+
     def test_end_to_end_guardrail_refusal(self):
         query = "西屯站今天 PM2.5 這麼高，是不是隔壁工業區煙囪偷排造成的？"
         resp = self.agent.answer(query)

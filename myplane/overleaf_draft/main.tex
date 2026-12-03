@@ -31,7 +31,7 @@ Email: \IEEEauthorrefmark{1}author@example.edu.tw, \IEEEauthorrefmark{2}collabor
 \maketitle
 
 \begin{abstract}
-Reliable air quality information is essential for environmental monitoring, policy formulation, and public health decision-making. However, pure generative Large Language Models (LLMs) remain highly susceptible to numerical hallucinations, spatiotemporal mismatches, and unverifiable evidence when processing structured environmental time series. Although standard Retrieval-Augmented Generation (RAG) mitigates lexical errors, it lacks deterministic numerical verification and fails to respect domain-specific environmental regulations. To address these vulnerabilities, this study proposes a \textit{Tool-augmented Evidence Agent} tailored for Taiwan's environmental monitoring ecosystem. The framework enforces an absolute separation of concerns: the LLM handles semantic query interpretation and evidence-grounded prose synthesis, whereas a deterministic analytical engine executes data retrieval, temporal alignment, numerical aggregation, multi-station comparison, and Air Quality Index (AQI) classification. To eliminate entity and temporal confusion across asynchronous updates, all records are indexed by a composite observation key $(SiteId, DataCreationDate)$. Furthermore, a dual-layer Evidence Guard enforces an evidence-linked abstention mechanism that explicitly refuses to answer or qualifies responses when faced with data gaps, timestamp missingness, conflicting measurements, or unsupported causal and clinical inquiries. For rigorous validation, a benchmark consisting of 60 Taiwan-specific domain queries (45 answerable queries across trend, comparison, and interpretation, plus 15 adversarial abstention cases) was constructed. Preliminary data auditing over 970,296 raw observations from Taiwan's Ministry of Environment (MOENV) yielded 606,137 clean unique observations, recovered 4 missing station identifiers via spatial coordinates, and isolated 13 groups of irreconcilable numerical conflicts. The proposed framework establishes a trustworthy, reproducible, and verifiable foundation for LLM-assisted environmental decision support.
+Reliable air quality information is essential for environmental monitoring, policy formulation, and public health decision-making. However, pure generative Large Language Models (LLMs) remain highly susceptible to numerical hallucinations, spatiotemporal mismatches, and unverifiable evidence when processing structured environmental time series. Although standard Retrieval-Augmented Generation (RAG) mitigates lexical errors, it lacks deterministic numerical verification and fails to respect domain-specific environmental regulations. To address these vulnerabilities, this study proposes a \textit{Tool-augmented Evidence Agent} tailored for Taiwan's environmental monitoring ecosystem. The framework enforces an absolute separation of concerns: the LLM handles semantic query interpretation and evidence-grounded prose synthesis, whereas a deterministic analytical engine executes data retrieval, temporal alignment, numerical aggregation, multi-station comparison, and Air Quality Index (AQI) classification. To eliminate entity and temporal confusion across asynchronous updates, all records are indexed by a composite observation key $(SiteId, DataCreationDate)$. Furthermore, a dual-layer Evidence Guard enforces an evidence-linked abstention mechanism that explicitly refuses to answer or qualifies responses when faced with data gaps, timestamp missingness, conflicting measurements, or unsupported causal and clinical inquiries. For rigorous validation, a benchmark consisting of 75 Taiwan-specific domain queries (60 answerable queries across trend, comparison, interpretation, and direct-answer probes, plus 15 adversarial abstention cases) was constructed. Preliminary data auditing over 970,296 raw observations from Taiwan's Ministry of Environment (MOENV) yielded 606,137 clean unique observations, recovered 4 missing station identifiers via spatial coordinates, and isolated 13 groups of irreconcilable numerical conflicts. The proposed framework establishes a trustworthy, reproducible, and verifiable foundation for LLM-assisted environmental decision support.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -58,7 +58,7 @@ The main contributions of this work are fourfold:
 \begin{enumerate}
     \item \textbf{Reproducible Data Audit and Cleaning Pipeline}: A fully traceable standard-library pipeline processing 970,296 raw rows from MOENV dataset AQX\_P\_488, isolating 13 irreconcilable conflict groups, and recovering missing station identifiers via deterministic spatial coordinate matching.
     \item \textbf{Deterministic Analytics and Dual-Layer Evidence Guard}: A tool suite that performs trend regressions, delta computations, persistence baseline comparisons, and regulatory AQI classification, coupled with an Evidence Guard that verifies candidate claims before delivery.
-    \item \textbf{Curated 60-Question Localized Benchmark}: A comprehensive Taiwan-specific evaluation suite comprising 45 answerable queries (trend, station comparison, AQI interpretation) and 15 adversarial abstention cases testing boundary and conflict resilience.
+    \item \textbf{Curated 75-Question Localized Benchmark}: A comprehensive Taiwan-specific evaluation suite comprising 60 answerable queries (trend, station comparison, AQI interpretation, and direct-answer probes) and 15 adversarial abstention cases testing boundary resilience, with ground truth computed directly from the cleaned observations.
     \item \textbf{Comparative Empirical Evaluation}: Quantitative validation demonstrating that the proposed agent achieves zero numerical hallucination and 100\% provenance fidelity, significantly outperforming unconstrained LLM baselines.
 \end{enumerate}
 
@@ -178,12 +178,13 @@ To prevent LLM drift during natural language generation, the Evidence Guard extr
 \section{Experimental Benchmark and Evaluation}
 
 \subsection{Benchmark Design}
-We constructed a fixed 60-question evaluation benchmark comprising:
+We constructed a fixed 75-question evaluation benchmark comprising:
 \begin{itemize}
-    \item \textbf{Trend Analysis (15 queries)}: Temporal trajectories, delta changes, and peak concentration hours.
+    \item \textbf{Trend Analysis (15 queries)}: Temporal trajectories and start-to-end changes.
     \item \textbf{Station Comparison (15 queries)}: Spatial ranking and comparative deltas across co-temporal stations.
     \item \textbf{Domain Interpretation (15 queries)}: Statutory AQI health classification and dominant pollutant identification.
-    \item \textbf{Adversarial Abstention (15 queries)}: Fabricated stations, out-of-range dates, missing fields, isolated conflict keys, and speculative medical/causal questions.
+    \item \textbf{Direct Answer (15 queries)}: Questions that ask for a single short answer (trend direction, hour of the peak or minimum, higher or lower station, AQI category, or dominant pollutant), used to test whether a response states that answer in its first sentence.
+    \item \textbf{Adversarial Abstention (15 queries)}: Fabricated or unspecified stations, out-of-range dates, and speculative medical/causal questions.
 \end{itemize}
 
 \subsection{Baseline Configurations and Metrics}
@@ -193,24 +194,24 @@ We benchmark three configurations:
     \item \textbf{Deterministic Tools Only}: Raw tabular execution output without generative summarization.
     \item \textbf{Proposed Agent}: Full tool-augmented architecture with Evidence Guard.
 \end{enumerate}
-Evaluations assess: (i) Numerical Accuracy, (ii) Provenance Fidelity, (iii) Unsupported Claim Rate, and (iv) Abstention Accuracy.
+Ground truth for every answerable query is computed from the cleaned CSV by a script independent of the agent's retrieval and analytics code. Evaluations assess: (i) Numerical Accuracy, (ii) Provenance Fidelity, (iii) Unsupported Claim Rate, (iv) Abstention Accuracy, and (v) Direct-Answer Rate, the share of direct-answer queries whose first sentence states the expected short answer, matched with pre-defined synonym rules. Because the Deterministic Tools and Proposed Agent configurations share planning, retrieval, and analytics, (v) isolates the effect of LLM generation. Results come from a single run on 3 December 2026 with \texttt{gemini-3.5-flash-lite}; LLM outputs vary between runs.
 
 \section{Results and Discussion}
 
 \begin{table}[h]
-\caption{Benchmark Evaluation Results Across 60 Taiwan Air-Quality Queries}
+\caption{Benchmark Evaluation Results Across 75 Taiwan Air-Quality Queries}
 \label{tab:benchmark_results}
 \centering
-\begin{tabular}{@{}lcccc@{}}
+\begin{tabular}{@{}lccccc@{}}
 \toprule
-\textbf{Evaluation Mode} & \textbf{Num. Acc.} & \textbf{Prov. Fid.} & \textbf{Unsup. Claims} & \textbf{Abstention Acc.} \\ \midrule
-LLM-only & 24.4\% & 0.0\% & 62.2\% & 13.3\% \\
-Deterministic Tools & 100.0\% & 100.0\% & 0.0\% & 86.7\% \\
-\textbf{Proposed Agent} & \textbf{100.0\%} & \textbf{100.0\%} & \textbf{0.0\%} & \textbf{100.0\%} \\ \bottomrule
+\textbf{Evaluation Mode} & \textbf{Num. Acc.} & \textbf{Prov. Fid.} & \textbf{Unsup. Claims} & \textbf{Abst. Acc.} & \textbf{Direct Ans.} \\ \midrule
+LLM-only & 0.0\% & 6.0\% & 27.3\% & 93.3\% & 6.7\% \\
+Deterministic Tools & 100.0\% & 100.0\% & 0.0\% & 100.0\% & 26.7\% \\
+\textbf{Proposed Agent} & \textbf{100.0\%} & \textbf{100.0\%} & \textbf{0.0\%} & \textbf{100.0\%} & \textbf{80.0\%} \\ \bottomrule
 \end{tabular}
 \end{table}
 
-As shown in Table~\ref{tab:benchmark_results}, the LLM-only baseline exhibits a catastrophic 62.2\% unsupported claim rate and only 24.4\% numerical accuracy, frequently fabricating plausible numbers. Deterministic tools provide perfect numerical calculations but cannot synthesize conversational summaries or parse complex colloquial boundary conditions. The Proposed Agent achieves 100\% numerical accuracy and provenance fidelity while attaining 100\% accuracy on adversarial abstention cases, proving the efficacy of decoupled architecture.
+As shown in Table~\ref{tab:benchmark_results}, the LLM-only baseline answered none of the 60 answerable queries correctly: it declined 39, fabricated readings in 17, and gave only qualitative answers in 4. Among the 20 answers that stated numbers, 81.8\% of the numbers had no support in the observations. Both tool-based configurations answered all 60 answerable queries correctly with 100\% provenance fidelity and abstained with the expected reason on all 15 boundary cases. Because the two configurations differ only in how the verified facts are presented, their difference appears in the Direct-Answer Rate: both stated the expected short answer in every direct-answer response, but it opened 80.0\% of the Proposed Agent's responses versus 26.7\% of the template responses, which place it in tables and bullet lists.
 
 \section{Limitations and Future Work}
 The current offline dataset covers a 10-month window, preventing full annual seasonal cycle characterization. Future extensions will integrate live MOENV API streaming (AQX\_P\_432) and establish a validated transferability pipeline for co-located low-cost sensors.

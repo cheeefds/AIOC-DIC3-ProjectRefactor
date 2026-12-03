@@ -8,6 +8,6 @@
 - **[K] Keypoint (Contributions)**:
   1. Reproducible data preparation & 13 conflict isolation.
   2. Decoupled deterministic analytics & Evidence Guard.
-  3. Curated 60-question Taiwan benchmark.
+  3. Curated 75-question Taiwan benchmark.
   4. Comparative validation proving zero hallucination.
 - **[L] List of Organization**: Explicit section roadmap.
