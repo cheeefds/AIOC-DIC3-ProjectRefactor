@@ -60,7 +60,7 @@
 
 ### 5. Section IV: Experiment and Evaluation (Q ～ U)
 - **[Q] Quality & Quantity**：五項指標（數值正確率、證據忠實度、未引用主張率、限制拒答正確率、直接回答率）。
-- **[R] Related Methods to Compare**：三模式對照（Mode 1: LLM-only, Mode 2: Deterministic Tools, Mode 3: Proposed Agent）。
+- **[R] Related Methods to Compare**：四模式對照（Mode 1: LLM-only, Mode 2: Deterministic Tools, Mode 3: Proposed Agent, Mode 4: LLM + Raw Data 消融對照：與 Mode 3 相同的檢索記錄，但無確定性計算、受限生成與 Evidence Guard）。
 - **[S] Simulation Setup**：75 題固定評測集（60 可回答 + 15 邊界拒答）。
 - **[T] Tuning Parameters**：錯誤分類學分析（缺值、日期邊界、13 組衝突隔離）。
 - **[U] Useful Results**：收錄 Table II 評測績效矩陣，實證 Proposed Agent 在正確率、證據忠實度與拒答率均達 100%，且直接回答率高於確定性樣板（80.0% 對 26.7%）。

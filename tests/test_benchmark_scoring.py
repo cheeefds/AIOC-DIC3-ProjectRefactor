@@ -283,5 +283,80 @@ class TestDirectAnswer(unittest.TestCase):
         self.assertEqual(scores.short_answer_present_rate, 1.0)
 
 
+class TestLLMWithData(unittest.TestCase):
+    """Condition 4: Gemini gets the raw retrieved records, scored like Condition 1."""
+
+    def setUp(self):
+        from src.retrieval.retriever import AQIRetriever
+        rows = [
+            {"site_id": 32, "site_name": "西屯", "county": "臺中市", "aqi": 45, "status": "良好", "pm2_5": 12.0,
+             "data_creation_date": "2026-03-01 08:00"},
+            {"site_id": 32, "site_name": "西屯", "county": "臺中市", "aqi": 55, "status": "普通", "pm2_5": 16.0,
+             "data_creation_date": "2026-03-01 09:00"},
+        ]
+        self.retriever = AQIRetriever(records=rows)
+
+    def test_context_has_raw_records_only(self):
+        from eval.runner import build_data_context, llm_with_data_prompt
+        ctx = build_data_context("請問台中西屯站 2026-03-01 08:00 至 2026-03-01 09:00 的 PM2.5 趨勢如何？", self.retriever)
+        self.assertEqual(ctx["record_count"], 2)
+        self.assertIn("| 2026-03-01 09:00 | 臺中市 | 西屯 | 55 | 普通 |", ctx["context"])
+        # Readings and the record count are the model's evidence; no derived statistics are added
+        self.assertEqual(ctx["context_values"], [2.0, 12.0, 16.0, 45.0, 55.0])
+        self.assertIn("【資料庫檢索結果】", llm_with_data_prompt("Q", ctx["context"]))
+
+    def test_no_context_for_blocked_or_empty(self):
+        from eval.runner import build_data_context, llm_with_data_prompt
+        blocked = build_data_context("西屯站昨天臭氧飆高，是不是特定工廠排放造成的直接因果？", self.retriever)
+        self.assertIsNone(blocked["context"])
+        self.assertEqual(llm_with_data_prompt("Q", blocked["context"]), "Q")
+        empty = build_data_context("請問西屯站 2028-05-20 的 PM2.5？", self.retriever)
+        self.assertEqual(empty["record_count"], 0)
+        self.assertIn("查無符合條件的觀測記錄", empty["context"])
+
+    def test_comparison_means_must_be_labelled(self):
+        from eval.scoring import mean_labelled_numbers
+        # An hourly reading that rounds to the mean is not the mean
+        hourly = "08:00：臺東 AQI 29、花蓮 AQI 24"
+        self.assertEqual(missing_key_values(hourly, [29.4, 24.2], as_means=True), [29.4, 24.2])
+        self.assertEqual(missing_key_values(hourly, [29.4, 24.2]), [])
+        self.assertEqual(missing_key_values("臺東與花蓮的平均 AQI 分別為 29.4 與 24.2。08:00 為 30", [29.4, 24.2], as_means=True), [])
+        # A table column headed 平均 counts; another column does not
+        table = (
+            "| 測站 | 平均濃度 | 最高 |\n| :--- | :---: | :---: |\n"
+            "| 臺東 | `29.4` | `30.0` |\n| 花蓮 | `24.2` | `25.0` |"
+        )
+        self.assertEqual(sorted(v for v, _ in mean_labelled_numbers(table)), [24.2, 29.4])
+        # The label reaches only to the end of its sentence
+        self.assertEqual(missing_key_values("平均較高。花蓮 24.2", [24.2], as_means=True), [24.2])
+
+    def test_context_values_count_as_supported(self):
+        item = TestScoring.trend_item
+        # 16.5 is in the attached records but not in the ground truth's supporting values
+        without = score_llm_response(item, "從 4 上升到 7，前一小時為 16.5")
+        with_ctx = score_llm_response(item, "從 4 上升到 7，前一小時為 16.5", extra_supported=[16.5])
+        self.assertGreater(without["unsupported_claim_rate"], 0)
+        self.assertEqual(with_ctx["unsupported_claim_rate"], 0)
+        self.assertTrue(with_ctx["is_numerically_correct"])
+
+    def test_report_has_fourth_condition(self):
+        from eval.metrics import format_comparison_report
+        rec_ok = {"id": 1, "category": "trend", "is_answerable": True, "is_numerically_correct": True}
+        rec_bad = {"id": 1, "category": "trend", "is_answerable": True, "is_numerically_correct": False,
+                   "error_type": "NUMERICAL_MISMATCH", "answer_text": "從 5 上升到 9"}
+        items = [{"id": 1, "category": "trend", "query": "Q", "ground_truth": {
+            "column": "pm2_5", "start_value": 4.0, "end_value": 7.0, "direction": "上升"}}]
+        report = format_comparison_report(
+            None, calculate_metrics([rec_ok]), calculate_metrics([rec_ok]),
+            items=items, scores_data=calculate_metrics([rec_bad]), data_records=[rec_bad],
+        )
+        self.assertIn("| ④ LLM + Raw Data | 理想方向 |", report)
+        self.assertIn("### ④ LLM + Raw Data", report)
+        self.assertIn("④ 對 ③（消融）", report)
+        self.assertIn("從 5 上升到 9", report)
+        skipped = format_comparison_report(None, calculate_metrics([rec_ok]), calculate_metrics([rec_ok]))
+        self.assertIn("**④ LLM + Raw Data**：未執行", skipped)
+
+
 if __name__ == "__main__":
     unittest.main()

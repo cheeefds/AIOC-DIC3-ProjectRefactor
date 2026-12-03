@@ -188,13 +188,14 @@ We constructed a fixed 75-question evaluation benchmark comprising:
 \end{itemize}
 
 \subsection{Baseline Configurations and Metrics}
-We benchmark three configurations:
+We benchmark four configurations:
 \begin{enumerate}
     \item \textbf{LLM-only}: Direct generation via Gemini without retrieval or tools.
+    \item \textbf{LLM + Raw Data}: An ablation in which Gemini receives the same hourly records that the Proposed Agent retrieves, as a table appended to the question, but no derived statistics, no constrained prompt, and no Evidence Guard.
     \item \textbf{Deterministic Tools Only}: Raw tabular execution output without generative summarization.
     \item \textbf{Proposed Agent}: Full tool-augmented architecture with Evidence Guard.
 \end{enumerate}
-Ground truth for every answerable query is computed from the cleaned CSV by a script independent of the agent's retrieval and analytics code. Evaluations assess: (i) Numerical Accuracy, (ii) Provenance Fidelity, (iii) Unsupported Claim Rate, (iv) Abstention Accuracy, and (v) Direct-Answer Rate, the share of direct-answer queries whose first sentence states the expected short answer, matched with pre-defined synonym rules. Because the Deterministic Tools and Proposed Agent configurations share planning, retrieval, and analytics, (v) isolates the effect of LLM generation. Results come from a single run on 3 December 2026 with \texttt{gemini-3.5-flash-lite}; LLM outputs vary between runs.
+Ground truth for every answerable query is computed from the cleaned CSV by a script independent of the agent's retrieval and analytics code. For comparison queries, a station mean counts only when the response presents it as a mean, so that an hourly reading that happens to round to the mean is not credited. Evaluations assess: (i) Numerical Accuracy, (ii) Provenance Fidelity, (iii) Unsupported Claim Rate, (iv) Abstention Accuracy, and (v) Direct-Answer Rate, the share of direct-answer queries whose first sentence states the expected short answer, matched with pre-defined synonym rules. Because the Deterministic Tools and Proposed Agent configurations share planning, retrieval, and analytics, (v) isolates the effect of LLM generation. Results come from single runs on 3 December 2026 with \texttt{gemini-3.5-flash-lite}; LLM outputs vary between runs.
 
 \section{Results and Discussion}
 
@@ -206,12 +207,15 @@ Ground truth for every answerable query is computed from the cleaned CSV by a sc
 \toprule
 \textbf{Evaluation Mode} & \textbf{Num. Acc.} & \textbf{Prov. Fid.} & \textbf{Unsup. Claims} & \textbf{Abst. Acc.} & \textbf{Direct Ans.} \\ \midrule
 LLM-only & 0.0\% & 6.0\% & 27.3\% & 93.3\% & 6.7\% \\
+LLM + Raw Data & 68.3\% & 99.0\% & 1.0\% & 86.7\% & 53.3\% \\
 Deterministic Tools & 100.0\% & 100.0\% & 0.0\% & 100.0\% & 26.7\% \\
 \textbf{Proposed Agent} & \textbf{100.0\%} & \textbf{100.0\%} & \textbf{0.0\%} & \textbf{100.0\%} & \textbf{80.0\%} \\ \bottomrule
 \end{tabular}
 \end{table}
 
-As shown in Table~\ref{tab:benchmark_results}, the LLM-only baseline answered none of the 60 answerable queries correctly: it declined 39, fabricated readings in 17, and gave only qualitative answers in 4. Among the 20 answers that stated numbers, 81.8\% of the numbers had no support in the observations. Both tool-based configurations answered all 60 answerable queries correctly with 100\% provenance fidelity and abstained with the expected reason on all 15 boundary cases. Because the two configurations differ only in how the verified facts are presented, their difference appears in the Direct-Answer Rate: both stated the expected short answer in every direct-answer response, but it opened 80.0\% of the Proposed Agent's responses versus 26.7\% of the template responses, which place it in tables and bullet lists.
+As shown in Table~\ref{tab:benchmark_results}, the LLM-only baseline answered none of the 60 answerable queries correctly: it declined 39, fabricated readings in 17, and gave only qualitative answers in 4. Among the 20 answers that stated numbers, 81.8\% of the numbers had no support in the observations. The Deterministic Tools and Proposed Agent configurations both answered all 60 answerable queries correctly with 100\% provenance fidelity and abstained with the expected reason on all 15 boundary cases. Because the two configurations differ only in how the verified facts are presented, their difference appears in the Direct-Answer Rate: both stated the expected short answer in every direct-answer response, but it opened 80.0\% of the Proposed Agent's responses versus 26.7\% of the template responses, which place it in tables and bullet lists.
+
+The LLM + Raw Data ablation separates the contribution of retrieval from that of deterministic analytics. Given the same records as the Proposed Agent, Gemini answered every answerable query and stated a number contradicting the data in only one (a miscomputed station mean, versus 17 for LLM-only), so retrieval alone removed nearly all fabrication. Its accuracy, however, was 68.3\%: it answered all 15 trend queries and 14 of 15 interpretation queries correctly, but computed window means in only 1 of 15 comparison queries, listing hourly readings side by side instead. It still ranked the two stations correctly in 12 of the remaining 14, yet gave no verdict on near-ties (e.g., 7.0 versus 6.6~$\mu$g/m$^3$). Without domain guardrails it also discussed pollution causes in 2 of the 5 causal-attribution queries instead of abstaining. Deterministic analytics are therefore what make aggregation queries answerable, and the guardrails are what keep the agent within its evidential scope.
 
 \section{Limitations and Future Work}
 The current offline dataset covers a 10-month window, preventing full annual seasonal cycle characterization. Future extensions will integrate live MOENV API streaming (AQX\_P\_432) and establish a validated transferability pipeline for co-located low-cost sensors.

@@ -10,4 +10,4 @@ The Experiment section SHALL define the 5 target metrics, compare the 3 evaluati
 
 #### Scenario: Table II rendering
 - **WHEN** Section IV is rendered
-- **THEN** it contains Table II reporting Numerical Accuracy, Provenance Fidelity, Unsupported Claims, Abstention Accuracy, and Direct-Answer Rate across LLM-only, Deterministic Tools, and Proposed Agent
+- **THEN** it contains Table II reporting Numerical Accuracy, Provenance Fidelity, Unsupported Claims, Abstention Accuracy, and Direct-Answer Rate across LLM-only, LLM + Raw Data, Deterministic Tools, and Proposed Agent

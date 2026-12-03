@@ -13,18 +13,26 @@ The system SHALL provide a standardized test suite consisting of exactly 75 cura
 - **THEN** all 75 benchmark items are loaded and evaluated against ground truth values derived from deterministic reference queries
 
 ### Requirement: Multi-Condition Comparative Evaluation
-The system SHALL run the benchmark across three evaluation conditions: (1) LLM-only direct answering, (2) Deterministic Tools tabular output, and (3) Tool-augmented Evidence Agent.
+The system SHALL run the benchmark across four evaluation conditions: (1) LLM-only direct answering, (2) Deterministic Tools tabular output, (3) Tool-augmented Evidence Agent, and (4) LLM + Raw Data, an ablation in which the LLM receives the same retrieved records as condition (3) as a table, without derived statistics, a constrained prompt, or the Evidence Guard.
 
 #### Scenario: Multi-condition benchmarking
 - **WHEN** evaluation script runs in comparative mode
-- **THEN** system logs responses and structured outputs across all three conditions for every test item
+- **THEN** system logs responses and structured outputs across all four conditions for every test item
+
+#### Scenario: Single-condition rerun
+- **WHEN** only the LLM-only or the LLM + Raw Data condition is rerun
+- **THEN** the saved answers of the other conditions are kept and all conditions are re-scored with the current rules
 
 ### Requirement: Quantitative Metric Assessment
 The system SHALL compute quantitative metrics for all runs: Numerical Answer Accuracy, Provenance Fidelity, Unsupported-claim Rate, Limitation/Abstention Accuracy, and Direct-Answer Rate.
 
 #### Scenario: Metric calculation and reporting
 - **WHEN** all benchmark evaluations complete
-- **THEN** system outputs a summary score report comparing all three conditions across the defined metrics and generates an error taxonomy breakdown
+- **THEN** system outputs a summary score report comparing all four conditions across the defined metrics and generates an error taxonomy breakdown
+
+#### Scenario: Comparison means are credited only as means
+- **WHEN** a comparison question is scored on each station's window mean
+- **THEN** a mean counts only when the response presents it as a mean (after a mean label in the same sentence, or in a table column headed as a mean), so that an hourly reading that rounds to the mean is not credited
 
 ### Requirement: Direct-Answer Evaluation
 Each direct-answer question SHALL carry a data-derived short answer (trend direction, hour of the peak or minimum, higher or lower station, AQI category, or dominant pollutant) and pre-defined synonym patterns. The system SHALL record whether the response's first sentence states the short answer (Direct-Answer Rate) and whether the response states it anywhere (answer present rate).

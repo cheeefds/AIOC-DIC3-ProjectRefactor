@@ -75,9 +75,46 @@ def mask_non_readings(text: str) -> str:
     return _NON_READING_RE.sub(lambda m: " " * len(m.group(0)), text or "")
 
 
-def missing_key_values(text: str, key_values: Sequence[float]) -> List[float]:
-    extracted = extract_numbers_from_text(mask_non_readings(text))
+_MEAN_LABEL_RE = re.compile(r"平均|均值|mean", re.IGNORECASE)
+_TABLE_RULE_RE = re.compile(r"^[\s|:\-]+$")
+
+
+def mean_labelled_numbers(text: str) -> List[Tuple[float, str]]:
+    """Numbers the text presents as a mean.
+
+    A number counts when it follows a 平均／均值／mean label in the same sentence
+    ("忠明平均 6.6、西屯 7.0" gives both), or sits in a Markdown table column whose header
+    has such a label. An hourly reading that happens to round to a station's mean ("臺東 AQI 29"
+    for a mean of 29.4) is therefore not taken as the mean.
+    """
+    found: List[Tuple[float, str]] = []
+    mean_cols: Optional[List[int]] = None
+    for line in mask_non_readings(text).split("\n"):
+        row = line.strip()
+        if row.startswith("|"):
+            cells = row.strip("|").split("|")
+            if mean_cols is None:
+                mean_cols = [i for i, c in enumerate(cells) if _MEAN_LABEL_RE.search(c)]
+            elif not _TABLE_RULE_RE.match(row):
+                for i in mean_cols:
+                    if i < len(cells):
+                        found += extract_numbers_from_text(cells[i])
+            continue
+        mean_cols = None
+        for m in _MEAN_LABEL_RE.finditer(line):
+            found += extract_numbers_from_text(re.split(r"[。；;]", line[m.end():], maxsplit=1)[0])
+    return found
+
+
+def missing_key_values(text: str, key_values: Sequence[float], as_means: bool = False) -> List[float]:
+    """Key values the text does not state. With as_means, each must be presented as a mean."""
+    extracted = mean_labelled_numbers(text) if as_means else extract_numbers_from_text(mask_non_readings(text))
     return [v for v in key_values if not value_in_text(v, extracted)]
+
+
+def key_values_are_means(item: Dict[str, Any]) -> bool:
+    """Comparison questions (and direct-answer station questions) are scored on each station's mean."""
+    return (item.get("expected_intent") or item.get("category")) == "comparison"
 
 
 def detect_refusal(text: str) -> bool:
@@ -210,7 +247,7 @@ def score_agent_observation(item: Dict[str, Any], obs: Dict[str, Any]) -> Dict[s
         if sorted(obs["retrieved_stations"]) != sorted(item["target_stations"]):
             errors.append("STATION_MISMATCH")
             details.append(f"expected {item['target_stations']}, got {obs['retrieved_stations']}")
-        missing = missing_key_values(obs["answer_text"], gt.get("key_values", []))
+        missing = missing_key_values(obs["answer_text"], gt.get("key_values", []), key_values_are_means(item))
         if missing:
             errors.append("KEY_VALUE_MISSING")
             details.append(f"missing {missing}")
@@ -231,8 +268,14 @@ def score_agent_response(item: Dict[str, Any], resp: Any) -> Dict[str, Any]:
     return score_agent_observation(item, agent_observation(resp))
 
 
-def score_llm_response(item: Dict[str, Any], text: Optional[str]) -> Dict[str, Any]:
-    """Score a plain LLM answer (Condition 1) produced without data access or tools."""
+def score_llm_response(
+    item: Dict[str, Any], text: Optional[str], extra_supported: Optional[Sequence[float]] = None
+) -> Dict[str, Any]:
+    """Score a free-text LLM answer: Condition 1 (no data) or Condition 4 (raw records attached).
+
+    `extra_supported`: numbers the model was given (Condition 4's attached records); citing them
+    is supported, like the readings the agent's Evidence Guard accepts.
+    """
     record: Dict[str, Any] = {
         "id": item["id"],
         "category": item["category"],
@@ -256,9 +299,10 @@ def score_llm_response(item: Dict[str, Any], text: Optional[str]) -> Dict[str, A
         return record
 
     gt = item["ground_truth"]
-    missing = missing_key_values(text, gt.get("key_values", []))
+    missing = missing_key_values(text, gt.get("key_values", []), key_values_are_means(item))
     # Years / dates / counts such as "2024 年" are not air-quality claims
-    guard = verify_response_evidence(mask_non_readings(text), set(gt.get("supporting_values", [])), set())
+    supported = set(gt.get("supporting_values", [])) | {float(v) for v in (extra_supported or [])}
+    guard = verify_response_evidence(mask_non_readings(text), supported, set())
     fidelity, unsupported = _guard_rates(
         guard.verified_numbers_count, guard.unsupported_numbers_count, guard.provenance_fidelity
     )

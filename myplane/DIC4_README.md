@@ -20,7 +20,7 @@
     - `III. Core Design Principles & Trade-offs`（**五大核心設計思維**、**三大權衡架構決策**）
     - `IV. System Architecture & Methodology`（**九大處理階段文字詳解**、`(SiteId, DataCreationDate)` 唯一主鍵、**Algorithm 1 帶行號演算法虛擬碼**）
     - `V. Implementation & Deterministic Engine`（資料清洗、13 組衝突隔離、4 筆 SiteId 空間修復、Gemini LLM + 雙機制降級、Evidence Guard 閉環查核）
-    - `VI. Experimental Benchmark & Evaluation`（75 題台灣在地評測集：60 可回答 + 15 拒答、三種對照模式）
+    - `VI. Experimental Benchmark & Evaluation`（75 題台灣在地評測集：60 可回答 + 15 拒答、四種對照模式）
     - `VII. Results & Discussion`（效能比較 Table II、零數值幻覺與 100% 來源可追溯性）
     - `VIII. Limitations & Future Work`（資料時間涵蓋限制、未來即時 API 與微型感測器擴充）
     - `IX. Conclusion`（總結）

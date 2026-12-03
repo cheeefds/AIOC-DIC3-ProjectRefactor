@@ -39,10 +39,11 @@ Living design document for the Proposal and implementation phases. Decisions mar
 - **60 題可回答題**（趨勢、跨站比較、AQI／污染物解讀、直接回答各 15 題）：涵蓋單一測站即時或歷史 AQI、主要污染物、濃度變化、跨日比較、區域概況及 AQI 等級判定。
 - **15 題資料不足／衝突／拒答題**：涵蓋測站不存在、時間超出資料範圍、欄位缺漏、同一觀測鍵值數值衝突，以及無法由既有規則安全推論的問題。
 
-實驗將比較三種模式：
+實驗將比較四種模式：
 - **LLM-only**：僅使用 LLM 直接回答（評估重點：數值正確率、幻覺率、來源可追溯性）
 - **Deterministic Tools Only**：僅使用確定性工具與規則（評估重點：計算正確性、規則一致性、自然語言可用性）
 - **Proposed Agent**：檢索 + 確定性工具 + 台灣 AQI 規則 + 受限 LLM（評估重點：整體正確率、拒答正確性、證據可追溯性、衝突偵測）
+- **LLM + Raw Data（消融對照）**：與 Proposed Agent 相同的檢索記錄交給 LLM 自由回答，不提供計算結果、受限提示與 Evidence Guard（評估重點：只「接上資料」能否消除數值錯誤）
 
 評估指標將包括回答正確率、數值正確率、AQI 等級判定正確率、來源引用正確率、拒答正確率，以及資料衝突偵測率。此設計可檢驗系統是否不僅「能回答」，更能判斷「何時不應回答」。
 
@@ -191,11 +192,12 @@ Operational rules must cite an authoritative source or peer-reviewed study in `P
 
 Use a fixed 75-question benchmark: 60 answerable questions (15 trend, 15 station comparison, 15 AQI/pollutant interpretation, 15 direct-answer) and 15 cases with insufficient/conflicting data or unsupported causal/medical premises. Generate expected values with deterministic queries and manually inspect a sample.
 
-Compare three conditions:
+Compare four conditions:
 
 1. LLM-only response with no source retrieval.
 2. Deterministic analysis output without generated prose.
 3. The proposed tool-using Agent.
+4. LLM + raw data (ablation): the LLM receives the same retrieved records as condition 3, without derived statistics, a constrained prompt, or the Evidence Guard.
 
 Metrics:
 

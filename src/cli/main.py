@@ -13,7 +13,7 @@ if PROJECT_ROOT not in sys.path:
 from src.retrieval.retriever import AQIRetriever
 from src.agent.pipeline import TaiwanAQIEvidenceAgent
 from scripts.clean_aqi_data import run_cleaning_pipeline
-from eval.runner import rerun_llm_only, rescore_benchmark, run_benchmark_evaluation
+from eval.runner import rerun_llm_only, rerun_llm_with_data, rescore_benchmark, run_benchmark_evaluation
 
 BANNER = """
 ================================================================================
@@ -71,7 +71,9 @@ def main():
                         help="Re-score saved benchmark answers (evaluation_results.json) without calling Gemini")
     parser.add_argument("--csv", type=str, default=None, help="Custom clean CSV dataset path")
     parser.add_argument("--rerun-llm-only", action="store_true",
-                        help="Re-run only the LLM-only baseline (60 Gemini calls) and keep saved Agent answers")
+                        help="Re-run only the LLM-only baseline (75 Gemini calls) and keep the other saved answers")
+    parser.add_argument("--rerun-llm-with-data", action="store_true",
+                        help="Run only the LLM + Raw Data condition (75 Gemini calls) and keep the other saved answers")
     args = parser.parse_args()
 
     if args.rerun_llm_only:
@@ -79,6 +81,15 @@ def main():
             os.path.join(PROJECT_ROOT, "benchmark", "questions.json"),
             os.path.join(PROJECT_ROOT, "benchmark", "evaluation_results.json"),
             os.path.join(PROJECT_ROOT, "benchmark", "evaluation_report.md"),
+        )
+        return
+
+    if args.rerun_llm_with_data:
+        rerun_llm_with_data(
+            os.path.join(PROJECT_ROOT, "benchmark", "questions.json"),
+            os.path.join(PROJECT_ROOT, "benchmark", "evaluation_results.json"),
+            os.path.join(PROJECT_ROOT, "benchmark", "evaluation_report.md"),
+            args.csv,
         )
         return
 
