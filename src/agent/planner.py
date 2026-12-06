@@ -37,6 +37,8 @@ class QueryPlan:
     reference_date: Optional[str] = None
     # Example rephrasing shown when the query names no date (see _date_clarification_hint)
     time_hint: Optional[str] = None
+    # A word such as 每天/每一天 asking for a cross-day statistic, which is not supported
+    recurring_word: Optional[str] = None
 
 def extract_pollutant(text: str) -> str:
     """Identify target pollutant from query text, defaulting to aqi or pm2_5."""
@@ -302,11 +304,16 @@ def parse_query_plan(query_text: str, reference_date: Optional[str] = None) -> Q
     else:
         intent = "interpretation"
 
+    # 每天/每一天 is warned about whenever it appears, with or without a date
+    recurring_word = next((w for w in _RECURRING_WORDS if w in query_text), None)
+    if recurring_word and t_start is not None:
+        notes.append(f"目前不支援「{recurring_word}」這類跨日固定時段的統計，僅分析指定時段 {t_start} 至 {t_end}")
+
     # Without a date the retriever would return the station's whole history; ask instead
     time_hint = None
     if t_start is None:
-        if any(k in query_text for k in _RECURRING_WORDS):
-            notes.append("目前不支援「每天／每日」這類跨日固定時段的統計，請改問單一日期的時段")
+        if recurring_word:
+            notes.append(f"目前不支援「{recurring_word}」這類跨日固定時段的統計，請改問單一日期的時段")
         else:
             notes.append("未指定查詢日期，無法確定查詢時段")
         time_hint = _date_clarification_hint(query_text, resolved, reference_date)
@@ -328,4 +335,5 @@ def parse_query_plan(query_text: str, reference_date: Optional[str] = None) -> Q
         relative_day=relative_day,
         reference_date=reference_date if relative_day else None,
         time_hint=time_hint,
+        recurring_word=recurring_word,
     )

@@ -142,6 +142,30 @@ class TestAgentWorkflow(unittest.TestCase):
         self.assertIn("測站名稱", resp.final_text)
         self.assertIn("請提供查詢日期", resp.final_text)
 
+    def test_recurring_word_with_explicit_date_is_warned(self):
+        # 每天 is warned about even when a date is given; the date still sets the window
+        plan = parse_query_plan("比較每天大里站與新營站 2026-10-25 08:00 到 14:00 的 AQI誰比較嚴重？",
+                                reference_date="2026-03-01")
+        self.assertEqual(plan.recurring_word, "每天")
+        self.assertEqual(plan.t_start, "2026-10-25 08:00")
+        self.assertEqual(plan.t_end, "2026-10-25 14:00")
+        self.assertEqual(plan.intent, "comparison")
+        self.assertEqual([s.site_name for s in plan.resolved_stations], ["大里", "新營"])
+        self.assertFalse(plan.needs_clarification)
+        self.assertTrue(any("每天" in n for n in plan.notes))
+
+        plan = parse_query_plan("西屯站每一天 2026-03-01 08:00 到 10:00 的 PM2.5？", reference_date="2026-03-01")
+        self.assertEqual(plan.recurring_word, "每一天")
+
+        # The warning reaches the answer, which still covers the given date
+        resp = self.agent.answer("西屯站每天 2026-03-01 08:00 至 2026-03-01 10:00 的 PM2.5 趨勢？")
+        self.assertFalse(resp.is_abstention)
+        self.assertIn("不支援「每天」", resp.final_text)
+        self.assertIn("僅分析指定時段 2026-03-01 08:00 至 2026-03-01 10:00", resp.final_text)
+
+        resp = self.agent.answer("請問西屯站 2026-03-01 08:00 至 2026-03-01 10:00 的 PM2.5 趨勢？")
+        self.assertNotIn("不支援", resp.final_text)
+
     def test_unknown_station_is_not_echoed_and_gets_suggestions(self):
         # The 站-suffix regex guesses "詢未知神秘"; the guess must not reach the user
         plan = parse_query_plan("請查詢未知神秘測站的 PM2.5 濃度？")

@@ -41,14 +41,21 @@ class TaiwanAQIEvidenceAgent:
         self.reference_date: Optional[str] = retriever.latest_date()
 
     def _time_basis_note(self, plan: QueryPlan) -> str:
-        """Tell the user which dates a relative word such as 今天/昨天 was read as."""
-        if not plan.relative_day:
-            return ""
-        basis = "資料集最新觀測日" if self.reference_date else "系統日期"
-        return (
-            f"> 📅 **時間基準**：以{basis} {plan.reference_date} 作為「今天」，"
-            f"問題中的「{plan.relative_day}」查詢時段為 {plan.t_start} 至 {plan.t_end}（台灣時間）。\n\n"
-        )
+        """Tell the user which dates a relative word such as 今天/昨天 was read as,
+        and warn that a recurring word such as 每天 was not applied."""
+        note = ""
+        if plan.recurring_word:
+            note += (
+                f"> ⚠️ **不支援「{plan.recurring_word}」**：目前不支援跨日固定時段的統計，"
+                f"以下僅分析指定時段 {plan.t_start} 至 {plan.t_end}（台灣時間）。\n\n"
+            )
+        if plan.relative_day:
+            basis = "資料集最新觀測日" if self.reference_date else "系統日期"
+            note += (
+                f"> 📅 **時間基準**：以{basis} {plan.reference_date} 作為「今天」，"
+                f"問題中的「{plan.relative_day}」查詢時段為 {plan.t_start} 至 {plan.t_end}（台灣時間）。\n\n"
+            )
+        return note
 
     def answer(self, query: str) -> AgentResponse:
         trace: List[str] = []
