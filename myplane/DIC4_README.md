@@ -37,7 +37,7 @@
 2. `data-preparation/spec.md`：MD5 校驗、哨兵值標準化、主鍵去重與空間 SiteId 修復規範。
 3. `deterministic-analytics/spec.md`：趨勢計算、多站排序與持續性基準規範。
 4. `domain-rules/spec.md`：環境部 AQI 副指標最大值、法定平均視窗與拒答守門規範。
-5. `evaluation-benchmark/spec.md`：75 題固定評測集、三模式對照與評估指標規範。
+5. `evaluation-benchmark/spec.md`：75 題固定評測集、四模式對照與評估指標規範。
 6. `evidence-retrieval/spec.md`：測站代碼反查與時區切片檢索規範。
 7. `github-openspec-integration/spec.md`：GitHub Actions CI 自動化驗證規範。
 8. `overleaf-draft/spec.md`：Overleaf 論文草稿與 MCP 工具協作規範。
