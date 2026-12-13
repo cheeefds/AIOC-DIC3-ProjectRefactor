@@ -2,44 +2,44 @@
   {
     "id": 1,
     "category": "trend",
-    "query": "請問台中西屯站 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5 變化趨勢為何？",
+    "query": "請問台中西屯站 2026-01-16 06:00 至 2026-01-16 10:00 的 PM2.5 變化趨勢為何？",
     "target_stations": [
       "西屯"
     ],
     "pollutant": "pm2_5",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-01-16 06:00",
+    "time_end": "2026-01-16 10:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "column": "pm2_5",
       "station": "西屯",
       "n_points": 5,
-      "start_time": "2026-03-01 08:00",
-      "start_value": 4.0,
-      "end_time": "2026-03-01 12:00",
-      "end_value": 7.0,
-      "net_delta": 3.0,
-      "direction": "上升",
-      "mean": 7.0,
-      "min": 4.0,
-      "max": 10.0,
+      "start_time": "2026-01-16 06:00",
+      "start_value": 21.0,
+      "end_time": "2026-01-16 10:00",
+      "end_value": 17.0,
+      "net_delta": -4.0,
+      "direction": "下降",
+      "mean": 18.0,
+      "min": 14.0,
+      "max": 22.0,
       "key_values": [
-        4.0,
-        7.0
+        21.0,
+        17.0
       ],
       "supporting_values": [
+        21.0,
+        22.0,
+        16.0,
+        14.0,
+        17.0,
+        -4.0,
         4.0,
-        7.0,
-        10.0,
-        7.0,
-        7.0,
-        3.0,
-        3.0,
-        7.0,
+        18.0,
         5.0,
-        75.0,
-        75.0
+        -19.05,
+        19.05
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -48,44 +48,44 @@
   {
     "id": 2,
     "category": "trend",
-    "query": "請分析板橋站 2026-03-01 08:00 至 2026-03-01 12:00 的 AQI 變化走向？",
+    "query": "請分析板橋站 2026-02-08 14:00 至 2026-02-08 18:00 的 AQI 變化走向？",
     "target_stations": [
       "板橋"
     ],
     "pollutant": "aqi",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-02-08 14:00",
+    "time_end": "2026-02-08 18:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "column": "aqi",
       "station": "板橋",
       "n_points": 5,
-      "start_time": "2026-03-01 08:00",
-      "start_value": 31.0,
-      "end_time": "2026-03-01 12:00",
-      "end_value": 27.0,
-      "net_delta": -4.0,
-      "direction": "下降",
-      "mean": 31.2,
-      "min": 27.0,
-      "max": 36.0,
+      "start_time": "2026-02-08 14:00",
+      "start_value": 82.0,
+      "end_time": "2026-02-08 18:00",
+      "end_value": 83.0,
+      "net_delta": 1.0,
+      "direction": "上升",
+      "mean": 82.6,
+      "min": 82.0,
+      "max": 83.0,
       "key_values": [
-        31.0,
-        27.0
+        82.0,
+        83.0
       ],
       "supporting_values": [
-        31.0,
-        31.0,
-        31.0,
-        36.0,
-        27.0,
-        -4.0,
-        4.0,
-        31.2,
+        82.0,
+        83.0,
+        82.0,
+        83.0,
+        83.0,
+        1.0,
+        1.0,
+        82.6,
         5.0,
-        -12.9,
-        12.9
+        1.22,
+        1.22
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -94,44 +94,45 @@
   {
     "id": 3,
     "category": "trend",
-    "query": "高雄前金測站 2026-03-01 08:00 至 2026-03-01 12:00 的臭氧 O3 濃度是否有上升趨勢？",
+    "query": "高雄前金測站 2026-07-20 09:00 至 2026-07-20 14:00 的臭氧 O3 濃度是否有上升趨勢？",
     "target_stations": [
       "前金"
     ],
     "pollutant": "o3",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-07-20 09:00",
+    "time_end": "2026-07-20 14:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "column": "o3",
       "station": "前金",
-      "n_points": 5,
-      "start_time": "2026-03-01 08:00",
-      "start_value": 18.0,
-      "end_time": "2026-03-01 12:00",
-      "end_value": 49.0,
-      "net_delta": 31.0,
-      "direction": "上升",
-      "mean": 32.0,
-      "min": 18.0,
-      "max": 49.0,
+      "n_points": 6,
+      "start_time": "2026-07-20 09:00",
+      "start_value": 19.0,
+      "end_time": "2026-07-20 14:00",
+      "end_value": 14.0,
+      "net_delta": -5.0,
+      "direction": "下降",
+      "mean": 16.1667,
+      "min": 10.0,
+      "max": 25.0,
       "key_values": [
-        18.0,
-        49.0
+        19.0,
+        14.0
       ],
       "supporting_values": [
+        19.0,
+        10.0,
+        11.0,
         18.0,
-        22.0,
-        31.0,
-        40.0,
-        49.0,
-        31.0,
-        31.0,
-        32.0,
+        25.0,
+        14.0,
+        -5.0,
         5.0,
-        172.22,
-        172.22
+        16.1667,
+        6.0,
+        -26.32,
+        26.32
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -140,44 +141,44 @@
   {
     "id": 4,
     "category": "trend",
-    "query": "忠明測站 2026-03-01 08:00 至 2026-03-01 12:00 的 PM10 數值變化？",
+    "query": "忠明測站 2026-03-12 17:00 至 2026-03-12 21:00 的 PM10 數值變化？",
     "target_stations": [
       "忠明"
     ],
     "pollutant": "pm10",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-03-12 17:00",
+    "time_end": "2026-03-12 21:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "column": "pm10",
       "station": "忠明",
       "n_points": 5,
-      "start_time": "2026-03-01 08:00",
-      "start_value": 7.0,
-      "end_time": "2026-03-01 12:00",
-      "end_value": 17.0,
-      "net_delta": 10.0,
-      "direction": "上升",
-      "mean": 11.6,
-      "min": 7.0,
-      "max": 17.0,
+      "start_time": "2026-03-12 17:00",
+      "start_value": 59.0,
+      "end_time": "2026-03-12 21:00",
+      "end_value": 49.0,
+      "net_delta": -10.0,
+      "direction": "下降",
+      "mean": 51.0,
+      "min": 42.0,
+      "max": 59.0,
       "key_values": [
-        7.0,
-        17.0
+        59.0,
+        49.0
       ],
       "supporting_values": [
-        7.0,
-        11.0,
+        59.0,
+        54.0,
+        42.0,
+        51.0,
+        49.0,
+        -10.0,
         10.0,
-        13.0,
-        17.0,
-        10.0,
-        10.0,
-        11.6,
+        51.0,
         5.0,
-        142.86,
-        142.86
+        -16.95,
+        16.95
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -186,44 +187,44 @@
   {
     "id": 5,
     "category": "trend",
-    "query": "台北萬華站 2026-03-01 08:00 至 2026-03-01 12:00 的 NO2 二氧化氮趨勢？",
+    "query": "台北萬華站 2026-10-05 05:00 至 2026-10-05 09:00 的 NO2 二氧化氮趨勢？",
     "target_stations": [
       "萬華"
     ],
     "pollutant": "no2",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-10-05 05:00",
+    "time_end": "2026-10-05 09:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "column": "no2",
       "station": "萬華",
       "n_points": 5,
-      "start_time": "2026-03-01 08:00",
-      "start_value": 17.0,
-      "end_time": "2026-03-01 12:00",
-      "end_value": 11.0,
-      "net_delta": -6.0,
-      "direction": "下降",
-      "mean": 16.2,
-      "min": 11.0,
-      "max": 23.0,
+      "start_time": "2026-10-05 05:00",
+      "start_value": 4.0,
+      "end_time": "2026-10-05 09:00",
+      "end_value": 13.0,
+      "net_delta": 9.0,
+      "direction": "上升",
+      "mean": 9.2,
+      "min": 4.0,
+      "max": 13.0,
       "key_values": [
-        17.0,
-        11.0
+        4.0,
+        13.0
       ],
       "supporting_values": [
-        17.0,
-        15.0,
-        23.0,
-        15.0,
-        11.0,
-        -6.0,
-        6.0,
-        16.2,
+        4.0,
         5.0,
-        -35.29,
-        35.29
+        11.0,
+        13.0,
+        13.0,
+        9.0,
+        9.0,
+        9.2,
+        5.0,
+        225.0,
+        225.0
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -232,44 +233,44 @@
   {
     "id": 6,
     "category": "trend",
-    "query": "基隆站 2026-03-01 08:00 至 2026-03-01 12:00 SO2 濃度是否有劇烈變化？",
+    "query": "基隆站 2026-05-18 10:00 至 2026-05-18 14:00 SO2 濃度是否有劇烈變化？",
     "target_stations": [
       "基隆"
     ],
     "pollutant": "so2",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-05-18 10:00",
+    "time_end": "2026-05-18 14:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "column": "so2",
       "station": "基隆",
       "n_points": 5,
-      "start_time": "2026-03-01 08:00",
-      "start_value": 0.6,
-      "end_time": "2026-03-01 12:00",
-      "end_value": 0.9,
-      "net_delta": 0.3,
+      "start_time": "2026-05-18 10:00",
+      "start_value": 0.9,
+      "end_time": "2026-05-18 14:00",
+      "end_value": 0.6,
+      "net_delta": -0.3,
       "direction": "平穩",
-      "mean": 0.8,
+      "mean": 0.74,
       "min": 0.6,
       "max": 0.9,
       "key_values": [
-        0.6,
-        0.9
+        0.9,
+        0.6
       ],
       "supporting_values": [
+        0.9,
+        0.8,
+        0.7,
+        0.7,
         0.6,
-        0.8,
-        0.9,
-        0.8,
-        0.9,
+        -0.3,
         0.3,
-        0.3,
-        0.8,
+        0.74,
         5.0,
-        50.0,
-        50.0
+        -33.33,
+        33.33
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -278,44 +279,42 @@
   {
     "id": 7,
     "category": "trend",
-    "query": "花蓮測站 2026-03-01 08:00 至 2026-03-01 12:00 PM2.5 上升還是下降？",
+    "query": "花蓮測站 2026-08-03 19:00 至 2026-08-03 23:00 PM2.5 上升還是下降？",
     "target_stations": [
       "花蓮"
     ],
     "pollutant": "pm2_5",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-08-03 19:00",
+    "time_end": "2026-08-03 23:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "column": "pm2_5",
       "station": "花蓮",
       "n_points": 5,
-      "start_time": "2026-03-01 08:00",
-      "start_value": 5.0,
-      "end_time": "2026-03-01 12:00",
-      "end_value": 3.0,
-      "net_delta": -2.0,
-      "direction": "下降",
-      "mean": 2.8,
+      "start_time": "2026-08-03 19:00",
+      "start_value": 0.0,
+      "end_time": "2026-08-03 23:00",
+      "end_value": 4.0,
+      "net_delta": 4.0,
+      "direction": "上升",
+      "mean": 3.2,
       "min": 0.0,
-      "max": 6.0,
+      "max": 7.0,
       "key_values": [
-        5.0,
-        3.0
+        0.0,
+        4.0
       ],
       "supporting_values": [
-        5.0,
         0.0,
         0.0,
-        6.0,
-        3.0,
-        -2.0,
-        2.0,
-        2.8,
         5.0,
-        -40.0,
-        40.0
+        7.0,
+        4.0,
+        4.0,
+        4.0,
+        3.2,
+        5.0
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -324,44 +323,44 @@
   {
     "id": 8,
     "category": "trend",
-    "query": "台南新營站 2026-03-01 08:00 至 2026-03-01 12:00 的 AQI 演變趨勢？",
+    "query": "台南新營站 2026-01-27 12:00 至 2026-01-27 16:00 的 AQI 演變趨勢？",
     "target_stations": [
       "新營"
     ],
     "pollutant": "aqi",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-01-27 12:00",
+    "time_end": "2026-01-27 16:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "column": "aqi",
       "station": "新營",
       "n_points": 5,
-      "start_time": "2026-03-01 08:00",
-      "start_value": 61.0,
-      "end_time": "2026-03-01 12:00",
-      "end_value": 64.0,
-      "net_delta": 3.0,
-      "direction": "上升",
-      "mean": 62.4,
-      "min": 61.0,
-      "max": 64.0,
+      "start_time": "2026-01-27 12:00",
+      "start_value": 138.0,
+      "end_time": "2026-01-27 16:00",
+      "end_value": 98.0,
+      "net_delta": -40.0,
+      "direction": "下降",
+      "mean": 115.0,
+      "min": 98.0,
+      "max": 138.0,
       "key_values": [
-        61.0,
-        64.0
+        138.0,
+        98.0
       ],
       "supporting_values": [
-        61.0,
-        61.0,
-        62.0,
-        64.0,
-        64.0,
-        3.0,
-        3.0,
-        62.4,
+        138.0,
+        121.0,
+        115.0,
+        103.0,
+        98.0,
+        -40.0,
+        40.0,
+        115.0,
         5.0,
-        4.92,
-        4.92
+        -28.99,
+        28.99
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -370,44 +369,44 @@
   {
     "id": 9,
     "category": "trend",
-    "query": "屏東測站 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5 濃度變化幅度？",
+    "query": "屏東測站 2026-02-20 00:00 至 2026-02-20 04:00 的 PM2.5 濃度變化幅度？",
     "target_stations": [
       "屏東"
     ],
     "pollutant": "pm2_5",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-02-20 00:00",
+    "time_end": "2026-02-20 04:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "column": "pm2_5",
       "station": "屏東",
       "n_points": 5,
-      "start_time": "2026-03-01 08:00",
-      "start_value": 9.0,
-      "end_time": "2026-03-01 12:00",
-      "end_value": 19.0,
-      "net_delta": 10.0,
+      "start_time": "2026-02-20 00:00",
+      "start_value": 30.0,
+      "end_time": "2026-02-20 04:00",
+      "end_value": 31.0,
+      "net_delta": 1.0,
       "direction": "上升",
-      "mean": 13.6,
-      "min": 9.0,
-      "max": 19.0,
+      "mean": 30.6,
+      "min": 30.0,
+      "max": 31.0,
       "key_values": [
-        9.0,
-        19.0
+        30.0,
+        31.0
       ],
       "supporting_values": [
-        9.0,
-        18.0,
-        12.0,
-        10.0,
-        19.0,
-        10.0,
-        10.0,
-        13.6,
+        30.0,
+        30.0,
+        31.0,
+        31.0,
+        31.0,
+        1.0,
+        1.0,
+        30.6,
         5.0,
-        111.11,
-        111.11
+        3.33,
+        3.33
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -416,44 +415,44 @@
   {
     "id": 10,
     "category": "trend",
-    "query": "宜蘭測站 2026-03-01 08:00 至 2026-03-01 12:00 的 O3 濃度走勢如何？",
+    "query": "宜蘭測站 2026-06-11 11:00 至 2026-06-11 15:00 的 O3 濃度走勢如何？",
     "target_stations": [
       "宜蘭"
     ],
     "pollutant": "o3",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-06-11 11:00",
+    "time_end": "2026-06-11 15:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "column": "o3",
       "station": "宜蘭",
       "n_points": 5,
-      "start_time": "2026-03-01 08:00",
-      "start_value": 31.0,
-      "end_time": "2026-03-01 12:00",
-      "end_value": 44.0,
-      "net_delta": 13.0,
+      "start_time": "2026-06-11 11:00",
+      "start_value": 40.0,
+      "end_time": "2026-06-11 15:00",
+      "end_value": 48.0,
+      "net_delta": 8.0,
       "direction": "上升",
-      "mean": 36.6,
-      "min": 31.0,
-      "max": 44.0,
+      "mean": 43.2,
+      "min": 39.0,
+      "max": 48.0,
       "key_values": [
-        31.0,
-        44.0
+        40.0,
+        48.0
       ],
       "supporting_values": [
-        31.0,
-        32.0,
-        36.0,
         40.0,
+        39.0,
         44.0,
-        13.0,
-        13.0,
-        36.6,
+        45.0,
+        48.0,
+        8.0,
+        8.0,
+        43.2,
         5.0,
-        41.94,
-        41.94
+        20.0,
+        20.0
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -462,44 +461,44 @@
   {
     "id": 11,
     "category": "trend",
-    "query": "桃園中壢站 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5 趨勢與基準線差異？",
+    "query": "桃園中壢站 2026-04-03 07:00 至 2026-04-03 11:00 的 PM2.5 趨勢與基準線差異？",
     "target_stations": [
       "中壢"
     ],
     "pollutant": "pm2_5",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-04-03 07:00",
+    "time_end": "2026-04-03 11:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "column": "pm2_5",
       "station": "中壢",
       "n_points": 5,
-      "start_time": "2026-03-01 08:00",
-      "start_value": 9.0,
-      "end_time": "2026-03-01 12:00",
-      "end_value": 7.0,
+      "start_time": "2026-04-03 07:00",
+      "start_value": 13.0,
+      "end_time": "2026-04-03 11:00",
+      "end_value": 11.0,
       "net_delta": -2.0,
       "direction": "下降",
-      "mean": 8.2,
-      "min": 7.0,
-      "max": 10.0,
+      "mean": 12.8,
+      "min": 10.0,
+      "max": 18.0,
       "key_values": [
-        9.0,
-        7.0
+        13.0,
+        11.0
       ],
       "supporting_values": [
-        9.0,
-        7.0,
-        8.0,
+        13.0,
+        12.0,
         10.0,
-        7.0,
+        18.0,
+        11.0,
         -2.0,
         2.0,
-        8.2,
+        12.8,
         5.0,
-        -22.22,
-        22.22
+        -15.38,
+        15.38
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -508,44 +507,44 @@
   {
     "id": 12,
     "category": "trend",
-    "query": "新竹站 2026-03-01 08:00 至 2026-03-01 12:00 的 PM10 數值變化走向？",
+    "query": "新竹站 2026-09-15 13:00 至 2026-09-15 17:00 的 PM10 數值變化走向？",
     "target_stations": [
       "新竹"
     ],
     "pollutant": "pm10",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-09-15 13:00",
+    "time_end": "2026-09-15 17:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "column": "pm10",
       "station": "新竹",
       "n_points": 5,
-      "start_time": "2026-03-01 08:00",
-      "start_value": 6.0,
-      "end_time": "2026-03-01 12:00",
-      "end_value": 12.0,
-      "net_delta": 6.0,
-      "direction": "上升",
-      "mean": 8.2,
-      "min": 5.0,
-      "max": 12.0,
+      "start_time": "2026-09-15 13:00",
+      "start_value": 38.0,
+      "end_time": "2026-09-15 17:00",
+      "end_value": 38.0,
+      "net_delta": 0.0,
+      "direction": "平穩",
+      "mean": 38.4,
+      "min": 36.0,
+      "max": 42.0,
       "key_values": [
-        6.0,
-        12.0
+        38.0,
+        38.0
       ],
       "supporting_values": [
-        6.0,
+        38.0,
+        38.0,
+        36.0,
+        42.0,
+        38.0,
+        0.0,
+        0.0,
+        38.4,
         5.0,
-        6.0,
-        12.0,
-        12.0,
-        6.0,
-        6.0,
-        8.2,
-        5.0,
-        100.0,
-        100.0
+        0.0,
+        0.0
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -554,44 +553,44 @@
   {
     "id": 13,
     "category": "trend",
-    "query": "苗栗站 2026-03-01 08:00 至 2026-03-01 12:00 的 AQI 是否平穩？",
+    "query": "苗栗站 2026-03-28 19:00 至 2026-03-28 23:00 的 AQI 是否平穩？",
     "target_stations": [
       "苗栗"
     ],
     "pollutant": "aqi",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-03-28 19:00",
+    "time_end": "2026-03-28 23:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "column": "aqi",
       "station": "苗栗",
       "n_points": 5,
-      "start_time": "2026-03-01 08:00",
-      "start_value": 35.0,
-      "end_time": "2026-03-01 12:00",
-      "end_value": 27.0,
-      "net_delta": -8.0,
-      "direction": "下降",
-      "mean": 30.6,
-      "min": 27.0,
-      "max": 35.0,
+      "start_time": "2026-03-28 19:00",
+      "start_value": 73.0,
+      "end_time": "2026-03-28 23:00",
+      "end_value": 84.0,
+      "net_delta": 11.0,
+      "direction": "上升",
+      "mean": 78.0,
+      "min": 73.0,
+      "max": 84.0,
       "key_values": [
-        35.0,
-        27.0
+        73.0,
+        84.0
       ],
       "supporting_values": [
-        35.0,
-        33.0,
-        31.0,
-        27.0,
-        27.0,
-        -8.0,
-        8.0,
-        30.6,
+        73.0,
+        75.0,
+        77.0,
+        81.0,
+        84.0,
+        11.0,
+        11.0,
+        78.0,
         5.0,
-        -22.86,
-        22.86
+        15.07,
+        15.07
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -600,44 +599,44 @@
   {
     "id": 14,
     "category": "trend",
-    "query": "嘉義測站 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5 增減情況？",
+    "query": "嘉義測站 2026-10-22 16:00 至 2026-10-22 20:00 的 PM2.5 增減情況？",
     "target_stations": [
       "嘉義"
     ],
     "pollutant": "pm2_5",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-10-22 16:00",
+    "time_end": "2026-10-22 20:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "column": "pm2_5",
       "station": "嘉義",
       "n_points": 5,
-      "start_time": "2026-03-01 08:00",
-      "start_value": 24.0,
-      "end_time": "2026-03-01 12:00",
-      "end_value": 13.0,
+      "start_time": "2026-10-22 16:00",
+      "start_value": 20.0,
+      "end_time": "2026-10-22 20:00",
+      "end_value": 9.0,
       "net_delta": -11.0,
       "direction": "下降",
-      "mean": 18.0,
-      "min": 13.0,
-      "max": 24.0,
+      "mean": 16.0,
+      "min": 9.0,
+      "max": 20.0,
       "key_values": [
-        24.0,
-        13.0
+        20.0,
+        9.0
       ],
       "supporting_values": [
-        24.0,
-        18.0,
         20.0,
-        15.0,
-        13.0,
+        19.0,
+        16.0,
+        16.0,
+        9.0,
         -11.0,
         11.0,
-        18.0,
+        16.0,
         5.0,
-        -45.83,
-        45.83
+        -55.0,
+        55.0
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -646,44 +645,44 @@
   {
     "id": 15,
     "category": "trend",
-    "query": "南投埔里站 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5 累積變化？",
+    "query": "南投埔里站 2026-04-25 02:00 至 2026-04-25 06:00 的 PM2.5 累積變化？",
     "target_stations": [
       "埔里"
     ],
     "pollutant": "pm2_5",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-04-25 02:00",
+    "time_end": "2026-04-25 06:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "column": "pm2_5",
       "station": "埔里",
       "n_points": 5,
-      "start_time": "2026-03-01 08:00",
+      "start_time": "2026-04-25 02:00",
       "start_value": 7.0,
-      "end_time": "2026-03-01 12:00",
-      "end_value": 7.0,
-      "net_delta": 0.0,
-      "direction": "平穩",
-      "mean": 7.4,
-      "min": 6.0,
-      "max": 9.0,
+      "end_time": "2026-04-25 06:00",
+      "end_value": 10.0,
+      "net_delta": 3.0,
+      "direction": "上升",
+      "mean": 8.8,
+      "min": 7.0,
+      "max": 10.0,
       "key_values": [
         7.0,
-        7.0
+        10.0
       ],
       "supporting_values": [
         7.0,
-        8.0,
         9.0,
-        6.0,
-        7.0,
-        0.0,
-        0.0,
-        7.4,
+        9.0,
+        9.0,
+        10.0,
+        3.0,
+        3.0,
+        8.8,
         5.0,
-        0.0,
-        0.0
+        42.86,
+        42.86
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -692,14 +691,14 @@
   {
     "id": 16,
     "category": "comparison",
-    "query": "比較台中西屯站與忠明站 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5 濃度誰比較嚴重？",
+    "query": "比較台中西屯站與忠明站 2026-01-20 17:00 至 2026-01-20 21:00 的 PM2.5 濃度誰比較嚴重？",
     "target_stations": [
       "西屯",
       "忠明"
     ],
     "pollutant": "pm2_5",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-01-20 17:00",
+    "time_end": "2026-01-20 21:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
@@ -707,38 +706,38 @@
       "shared_timestamps": 5,
       "ranking": [
         {
-          "station": "西屯",
-          "mean": 7.0,
-          "max": 10.0,
-          "min": 4.0
+          "station": "忠明",
+          "mean": 9.6,
+          "max": 11.0,
+          "min": 9.0
         },
         {
-          "station": "忠明",
-          "mean": 6.6,
-          "max": 8.0,
-          "min": 5.0
+          "station": "西屯",
+          "mean": 4.0,
+          "max": 5.0,
+          "min": 2.0
         }
       ],
-      "max_mean_diff": 0.4,
+      "max_mean_diff": 5.6,
       "key_values": [
-        7.0,
-        6.6
+        9.6,
+        4.0
       ],
       "supporting_values": [
         5.0,
-        4.0,
-        7.0,
-        10.0,
-        7.0,
-        7.0,
-        7.0,
-        8.0,
-        6.0,
         5.0,
-        7.0,
-        7.0,
-        6.6,
-        0.4
+        3.0,
+        5.0,
+        5.0,
+        2.0,
+        4.0,
+        9.0,
+        11.0,
+        10.0,
+        9.0,
+        9.0,
+        9.6,
+        5.6
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -747,14 +746,14 @@
   {
     "id": 17,
     "category": "comparison",
-    "query": "比較新北板橋與台北萬華 2026-03-01 08:00 至 2026-03-01 12:00 的 AQI 表現何者較優？",
+    "query": "比較新北板橋與台北萬華 2026-06-25 09:00 至 2026-06-25 13:00 的 AQI 表現何者較優？",
     "target_stations": [
       "板橋",
       "萬華"
     ],
     "pollutant": "aqi",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-06-25 09:00",
+    "time_end": "2026-06-25 13:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
@@ -762,38 +761,38 @@
       "shared_timestamps": 5,
       "ranking": [
         {
-          "station": "萬華",
-          "mean": 38.0,
-          "max": 52.0,
-          "min": 26.0
+          "station": "板橋",
+          "mean": 59.0,
+          "max": 64.0,
+          "min": 52.0
         },
         {
-          "station": "板橋",
-          "mean": 31.2,
-          "max": 36.0,
-          "min": 27.0
+          "station": "萬華",
+          "mean": 58.4,
+          "max": 61.0,
+          "min": 56.0
         }
       ],
-      "max_mean_diff": 6.8,
+      "max_mean_diff": 0.6,
       "key_values": [
-        38.0,
-        31.2
+        59.0,
+        58.4
       ],
       "supporting_values": [
         5.0,
-        31.0,
-        31.0,
-        31.0,
-        36.0,
-        27.0,
-        31.2,
-        40.0,
-        36.0,
         52.0,
-        36.0,
-        26.0,
-        38.0,
-        6.8
+        57.0,
+        59.0,
+        63.0,
+        64.0,
+        59.0,
+        56.0,
+        58.0,
+        58.0,
+        59.0,
+        61.0,
+        58.4,
+        0.6
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -802,14 +801,14 @@
   {
     "id": 18,
     "category": "comparison",
-    "query": "高雄前金與小港測站 2026-03-01 08:00 至 2026-03-01 12:00 的 PM10 排名與差異？",
+    "query": "高雄前金與小港測站 2026-02-14 10:00 至 2026-02-14 14:00 的 PM10 排名與差異？",
     "target_stations": [
       "前金",
       "小港"
     ],
     "pollutant": "pm10",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-02-14 10:00",
+    "time_end": "2026-02-14 14:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
@@ -818,37 +817,37 @@
       "ranking": [
         {
           "station": "小港",
-          "mean": 20.8,
-          "max": 24.0,
-          "min": 19.0
+          "mean": 48.8,
+          "max": 76.0,
+          "min": 32.0
         },
         {
           "station": "前金",
-          "mean": 17.4,
-          "max": 21.0,
-          "min": 12.0
+          "mean": 45.0,
+          "max": 69.0,
+          "min": 11.0
         }
       ],
-      "max_mean_diff": 3.4,
+      "max_mean_diff": 3.8,
       "key_values": [
-        20.8,
-        17.4
+        48.8,
+        45.0
       ],
       "supporting_values": [
         5.0,
-        19.0,
-        20.0,
-        15.0,
-        12.0,
-        21.0,
-        17.4,
-        21.0,
-        24.0,
-        19.0,
-        19.0,
-        21.0,
-        20.8,
-        3.4
+        57.0,
+        69.0,
+        61.0,
+        27.0,
+        11.0,
+        45.0,
+        76.0,
+        60.0,
+        42.0,
+        34.0,
+        32.0,
+        48.8,
+        3.8
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -857,14 +856,14 @@
   {
     "id": 19,
     "category": "comparison",
-    "query": "比較桃園與中壢 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5 均值差距？",
+    "query": "比較桃園與中壢 2026-03-05 06:00 至 2026-03-05 10:00 的 PM2.5 均值差距？",
     "target_stations": [
       "桃園",
       "中壢"
     ],
     "pollutant": "pm2_5",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-03-05 06:00",
+    "time_end": "2026-03-05 10:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
@@ -873,37 +872,37 @@
       "ranking": [
         {
           "station": "中壢",
-          "mean": 8.2,
-          "max": 10.0,
-          "min": 7.0
+          "mean": 14.4,
+          "max": 18.0,
+          "min": 8.0
         },
         {
           "station": "桃園",
-          "mean": 1.8,
-          "max": 4.0,
-          "min": 0.0
+          "mean": 7.4,
+          "max": 10.0,
+          "min": 5.0
         }
       ],
-      "max_mean_diff": 6.4,
+      "max_mean_diff": 7.0,
       "key_values": [
-        8.2,
-        1.8
+        14.4,
+        7.4
       ],
       "supporting_values": [
         5.0,
-        0.0,
-        1.0,
-        2.0,
-        2.0,
-        4.0,
-        1.8,
-        9.0,
-        7.0,
-        8.0,
         10.0,
         7.0,
-        8.2,
-        6.4
+        9.0,
+        6.0,
+        5.0,
+        7.4,
+        8.0,
+        18.0,
+        15.0,
+        16.0,
+        15.0,
+        14.4,
+        7.0
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -912,14 +911,14 @@
   {
     "id": 20,
     "category": "comparison",
-    "query": "台南安南站與新營站 2026-03-01 08:00 至 2026-03-01 12:00 的 AQI 比較？",
+    "query": "台南安南站與新營站 2026-09-02 12:00 至 2026-09-02 16:00 的 AQI 比較？",
     "target_stations": [
       "安南",
       "新營"
     ],
     "pollutant": "aqi",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-09-02 12:00",
+    "time_end": "2026-09-02 16:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
@@ -928,37 +927,37 @@
       "ranking": [
         {
           "station": "安南",
-          "mean": 78.6,
-          "max": 81.0,
-          "min": 76.0
+          "mean": 33.6,
+          "max": 39.0,
+          "min": 32.0
         },
         {
           "station": "新營",
-          "mean": 62.4,
-          "max": 64.0,
-          "min": 61.0
+          "mean": 20.8,
+          "max": 25.0,
+          "min": 16.0
         }
       ],
-      "max_mean_diff": 16.2,
+      "max_mean_diff": 12.8,
       "key_values": [
-        78.6,
-        62.4
+        33.6,
+        20.8
       ],
       "supporting_values": [
         5.0,
-        77.0,
-        78.0,
-        81.0,
-        81.0,
-        76.0,
-        78.6,
-        61.0,
-        61.0,
-        62.0,
-        64.0,
-        64.0,
-        62.4,
-        16.2
+        32.0,
+        32.0,
+        32.0,
+        33.0,
+        39.0,
+        33.6,
+        16.0,
+        19.0,
+        21.0,
+        23.0,
+        25.0,
+        20.8,
+        12.8
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -967,14 +966,14 @@
   {
     "id": 21,
     "category": "comparison",
-    "query": "基隆 vs 汐止 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5 比較？",
+    "query": "基隆 vs 汐止 2026-04-17 15:00 至 2026-04-17 19:00 的 PM2.5 比較？",
     "target_stations": [
       "基隆",
       "汐止"
     ],
     "pollutant": "pm2_5",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-04-17 15:00",
+    "time_end": "2026-04-17 19:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
@@ -983,37 +982,37 @@
       "ranking": [
         {
           "station": "汐止",
-          "mean": 4.2,
-          "max": 6.0,
-          "min": 2.0
+          "mean": 14.4,
+          "max": 22.0,
+          "min": 12.0
         },
         {
           "station": "基隆",
-          "mean": 2.2,
-          "max": 4.0,
-          "min": 0.0
+          "mean": 12.8,
+          "max": 15.0,
+          "min": 9.0
         }
       ],
-      "max_mean_diff": 2.0,
+      "max_mean_diff": 1.6,
       "key_values": [
-        4.2,
-        2.2
+        14.4,
+        12.8
       ],
       "supporting_values": [
         5.0,
-        3.0,
-        1.0,
-        4.0,
-        3.0,
-        0.0,
-        2.2,
-        6.0,
-        2.0,
-        3.0,
-        6.0,
-        4.0,
-        4.2,
-        2.0
+        15.0,
+        13.0,
+        14.0,
+        13.0,
+        9.0,
+        12.8,
+        22.0,
+        13.0,
+        12.0,
+        12.0,
+        13.0,
+        14.4,
+        1.6
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -1022,14 +1021,14 @@
   {
     "id": 22,
     "category": "comparison",
-    "query": "花蓮與台東 2026-03-01 08:00 至 2026-03-01 12:00 東部空品 AQI 排名？",
+    "query": "花蓮與台東 2026-07-08 08:00 至 2026-07-08 12:00 東部空品 AQI 排名？",
     "target_stations": [
       "花蓮",
       "臺東"
     ],
     "pollutant": "aqi",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-07-08 08:00",
+    "time_end": "2026-07-08 12:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
@@ -1037,38 +1036,38 @@
       "shared_timestamps": 5,
       "ranking": [
         {
-          "station": "臺東",
-          "mean": 29.4,
-          "max": 30.0,
-          "min": 29.0
+          "station": "花蓮",
+          "mean": 19.2,
+          "max": 20.0,
+          "min": 18.0
         },
         {
-          "station": "花蓮",
-          "mean": 24.2,
-          "max": 25.0,
-          "min": 24.0
+          "station": "臺東",
+          "mean": 15.2,
+          "max": 17.0,
+          "min": 13.0
         }
       ],
-      "max_mean_diff": 5.2,
+      "max_mean_diff": 4.0,
       "key_values": [
-        29.4,
-        24.2
+        19.2,
+        15.2
       ],
       "supporting_values": [
         5.0,
-        24.0,
-        24.0,
-        24.0,
-        24.0,
-        25.0,
-        24.2,
-        30.0,
-        30.0,
-        29.0,
-        29.0,
-        29.0,
-        29.4,
-        5.2
+        18.0,
+        20.0,
+        20.0,
+        20.0,
+        18.0,
+        19.2,
+        16.0,
+        16.0,
+        17.0,
+        14.0,
+        13.0,
+        15.2,
+        4.0
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -1077,14 +1076,14 @@
   {
     "id": 23,
     "category": "comparison",
-    "query": "新竹與頭份 2026-03-01 08:00 至 2026-03-01 12:00 的 NO2 數值對比？",
+    "query": "新竹與頭份 2026-10-14 06:00 至 2026-10-14 10:00 的 NO2 數值對比？",
     "target_stations": [
       "新竹",
       "頭份"
     ],
     "pollutant": "no2",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-10-14 06:00",
+    "time_end": "2026-10-14 10:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
@@ -1092,38 +1091,38 @@
       "shared_timestamps": 5,
       "ranking": [
         {
-          "station": "新竹",
-          "mean": 8.0,
-          "max": 9.0,
-          "min": 7.0
+          "station": "頭份",
+          "mean": 6.4,
+          "max": 8.0,
+          "min": 5.0
         },
         {
-          "station": "頭份",
+          "station": "新竹",
           "mean": 6.0,
-          "max": 7.0,
-          "min": 5.0
+          "max": 8.0,
+          "min": 4.0
         }
       ],
-      "max_mean_diff": 2.0,
+      "max_mean_diff": 0.4,
       "key_values": [
-        8.0,
+        6.4,
         6.0
       ],
       "supporting_values": [
         5.0,
-        8.0,
-        9.0,
-        7.0,
-        8.0,
-        8.0,
+        4.0,
+        5.0,
         8.0,
         7.0,
-        6.0,
         6.0,
         6.0,
         5.0,
         6.0,
-        2.0
+        6.0,
+        8.0,
+        7.0,
+        6.4,
+        0.4
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -1132,14 +1131,14 @@
   {
     "id": 24,
     "category": "comparison",
-    "query": "彰化與二林 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5 污染差距？",
+    "query": "彰化與二林 2026-01-09 13:00 至 2026-01-09 17:00 的 PM2.5 污染差距？",
     "target_stations": [
       "彰化",
       "二林"
     ],
     "pollutant": "pm2_5",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-01-09 13:00",
+    "time_end": "2026-01-09 17:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
@@ -1148,37 +1147,37 @@
       "ranking": [
         {
           "station": "二林",
-          "mean": 13.8,
-          "max": 22.0,
-          "min": 10.0
+          "mean": 26.4,
+          "max": 30.0,
+          "min": 24.0
         },
         {
           "station": "彰化",
-          "mean": 7.6,
-          "max": 9.0,
-          "min": 7.0
+          "mean": 22.8,
+          "max": 26.0,
+          "min": 19.0
         }
       ],
-      "max_mean_diff": 6.2,
+      "max_mean_diff": 3.6,
       "key_values": [
-        13.8,
-        7.6
+        26.4,
+        22.8
       ],
       "supporting_values": [
         5.0,
-        7.0,
-        7.0,
-        8.0,
-        7.0,
-        9.0,
-        7.6,
-        14.0,
-        11.0,
-        10.0,
-        12.0,
-        22.0,
-        13.8,
-        6.2
+        21.0,
+        23.0,
+        26.0,
+        25.0,
+        19.0,
+        22.8,
+        28.0,
+        25.0,
+        30.0,
+        25.0,
+        24.0,
+        26.4,
+        3.6
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -1187,14 +1186,14 @@
   {
     "id": 25,
     "category": "comparison",
-    "query": "南投與竹山 2026-03-01 08:00 至 2026-03-01 12:00 的 AQI 排序？",
+    "query": "南投與竹山 2026-05-03 18:00 至 2026-05-03 22:00 的 AQI 排序？",
     "target_stations": [
       "南投",
       "竹山"
     ],
     "pollutant": "aqi",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-05-03 18:00",
+    "time_end": "2026-05-03 22:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
@@ -1203,37 +1202,37 @@
       "ranking": [
         {
           "station": "竹山",
-          "mean": 64.4,
-          "max": 68.0,
-          "min": 58.0
+          "mean": 54.4,
+          "max": 73.0,
+          "min": 41.0
         },
         {
           "station": "南投",
-          "mean": 58.4,
-          "max": 60.0,
-          "min": 58.0
+          "mean": 46.2,
+          "max": 50.0,
+          "min": 44.0
         }
       ],
-      "max_mean_diff": 6.0,
+      "max_mean_diff": 8.2,
       "key_values": [
-        64.4,
-        58.4
+        54.4,
+        46.2
       ],
       "supporting_values": [
         5.0,
-        60.0,
-        58.0,
-        58.0,
-        58.0,
-        58.0,
-        58.4,
-        67.0,
-        68.0,
-        67.0,
-        62.0,
-        58.0,
-        64.4,
-        6.0
+        45.0,
+        44.0,
+        45.0,
+        47.0,
+        50.0,
+        46.2,
+        41.0,
+        46.0,
+        55.0,
+        57.0,
+        73.0,
+        54.4,
+        8.2
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -1242,14 +1241,14 @@
   {
     "id": 26,
     "category": "comparison",
-    "query": "嘉義與朴子 2026-03-01 08:00 至 2026-03-01 12:00 的 PM10 濃度對比？",
+    "query": "嘉義與朴子 2026-02-26 09:00 至 2026-02-26 13:00 的 PM10 濃度對比？",
     "target_stations": [
       "嘉義",
       "朴子"
     ],
     "pollutant": "pm10",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-02-26 09:00",
+    "time_end": "2026-02-26 13:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
@@ -1258,37 +1257,37 @@
       "ranking": [
         {
           "station": "嘉義",
-          "mean": 26.2,
-          "max": 31.0,
-          "min": 21.0
+          "mean": 54.2,
+          "max": 63.0,
+          "min": 43.0
         },
         {
           "station": "朴子",
-          "mean": 19.2,
-          "max": 28.0,
-          "min": 14.0
+          "mean": 43.0,
+          "max": 51.0,
+          "min": 32.0
         }
       ],
-      "max_mean_diff": 7.0,
+      "max_mean_diff": 11.2,
       "key_values": [
-        26.2,
-        19.2
+        54.2,
+        43.0
       ],
       "supporting_values": [
         5.0,
-        27.0,
-        25.0,
-        31.0,
-        27.0,
-        21.0,
-        26.2,
-        14.0,
-        17.0,
-        18.0,
-        19.0,
-        28.0,
-        19.2,
-        7.0
+        43.0,
+        60.0,
+        63.0,
+        56.0,
+        49.0,
+        54.2,
+        32.0,
+        41.0,
+        51.0,
+        51.0,
+        40.0,
+        43.0,
+        11.2
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -1297,14 +1296,14 @@
   {
     "id": 27,
     "category": "comparison",
-    "query": "屏東與潮州 2026-03-01 08:00 至 2026-03-01 12:00 的 O3 濃度排名？",
+    "query": "屏東與潮州 2026-08-19 11:00 至 2026-08-19 15:00 的 O3 濃度排名？",
     "target_stations": [
       "屏東",
       "潮州"
     ],
     "pollutant": "o3",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-08-19 11:00",
+    "time_end": "2026-08-19 15:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
@@ -1312,38 +1311,38 @@
       "shared_timestamps": 5,
       "ranking": [
         {
-          "station": "屏東",
-          "mean": 28.6,
-          "max": 53.0,
-          "min": 9.0
+          "station": "潮州",
+          "mean": 38.8,
+          "max": 47.0,
+          "min": 27.0
         },
         {
-          "station": "潮州",
-          "mean": 28.2,
-          "max": 60.0,
-          "min": 3.0
+          "station": "屏東",
+          "mean": 37.8,
+          "max": 46.0,
+          "min": 30.0
         }
       ],
-      "max_mean_diff": 0.4,
+      "max_mean_diff": 1.0,
       "key_values": [
-        28.6,
-        28.2
+        38.8,
+        37.8
       ],
       "supporting_values": [
         5.0,
-        9.0,
-        15.0,
-        24.0,
-        42.0,
-        53.0,
-        28.6,
-        3.0,
-        12.0,
-        25.0,
+        39.0,
         41.0,
-        60.0,
-        28.2,
-        0.4
+        46.0,
+        33.0,
+        30.0,
+        37.8,
+        39.0,
+        43.0,
+        47.0,
+        38.0,
+        27.0,
+        38.8,
+        1.0
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -1352,14 +1351,14 @@
   {
     "id": 28,
     "category": "comparison",
-    "query": "宜蘭與冬山 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5 比較？",
+    "query": "宜蘭與冬山 2026-03-21 00:00 至 2026-03-21 04:00 的 PM2.5 比較？",
     "target_stations": [
       "宜蘭",
       "冬山"
     ],
     "pollutant": "pm2_5",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-03-21 00:00",
+    "time_end": "2026-03-21 04:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
@@ -1367,38 +1366,38 @@
       "shared_timestamps": 5,
       "ranking": [
         {
-          "station": "宜蘭",
-          "mean": 6.8,
-          "max": 9.0,
-          "min": 5.0
+          "station": "冬山",
+          "mean": 14.2,
+          "max": 20.0,
+          "min": 11.0
         },
         {
-          "station": "冬山",
-          "mean": 5.0,
-          "max": 7.0,
-          "min": 3.0
+          "station": "宜蘭",
+          "mean": 11.0,
+          "max": 15.0,
+          "min": 6.0
         }
       ],
-      "max_mean_diff": 1.8,
+      "max_mean_diff": 3.2,
       "key_values": [
-        6.8,
-        5.0
+        14.2,
+        11.0
       ],
       "supporting_values": [
         5.0,
+        15.0,
+        11.0,
+        13.0,
+        10.0,
         6.0,
-        7.0,
-        7.0,
-        5.0,
-        9.0,
-        6.8,
-        5.0,
-        3.0,
-        4.0,
-        6.0,
-        7.0,
-        5.0,
-        1.8
+        11.0,
+        15.0,
+        20.0,
+        12.0,
+        11.0,
+        13.0,
+        14.2,
+        3.2
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -1407,14 +1406,14 @@
   {
     "id": 29,
     "category": "comparison",
-    "query": "台北士林與大同 2026-03-01 08:00 至 2026-03-01 12:00 的 CO 濃度差異？",
+    "query": "台北士林與大同 2026-10-28 07:00 至 2026-10-28 11:00 的 CO 濃度差異？",
     "target_stations": [
       "士林",
       "大同"
     ],
     "pollutant": "co",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-10-28 07:00",
+    "time_end": "2026-10-28 11:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
@@ -1423,37 +1422,37 @@
       "ranking": [
         {
           "station": "大同",
-          "mean": 0.474,
-          "max": 0.54,
-          "min": 0.43
+          "mean": 0.364,
+          "max": 0.48,
+          "min": 0.22
         },
         {
           "station": "士林",
-          "mean": 0.21,
-          "max": 0.22,
-          "min": 0.2
+          "mean": 0.156,
+          "max": 0.17,
+          "min": 0.14
         }
       ],
-      "max_mean_diff": 0.264,
+      "max_mean_diff": 0.208,
       "key_values": [
-        0.474,
-        0.21
+        0.364,
+        0.156
       ],
       "supporting_values": [
         5.0,
-        0.21,
-        0.21,
+        0.14,
+        0.17,
+        0.17,
+        0.15,
+        0.15,
+        0.156,
         0.22,
-        0.21,
-        0.2,
-        0.21,
-        0.54,
-        0.43,
-        0.45,
+        0.44,
         0.48,
-        0.47,
-        0.474,
-        0.264
+        0.36,
+        0.32,
+        0.364,
+        0.208
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -1462,14 +1461,14 @@
   {
     "id": 30,
     "category": "comparison",
-    "query": "高雄楠梓與左營 2026-03-01 08:00 至 2026-03-01 12:00 的 AQI 誰較高？",
+    "query": "高雄楠梓與左營 2026-06-06 14:00 至 2026-06-06 18:00 的 AQI 誰較高？",
     "target_stations": [
       "楠梓",
       "左營"
     ],
     "pollutant": "aqi",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-06-06 14:00",
+    "time_end": "2026-06-06 18:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
@@ -1478,37 +1477,37 @@
       "ranking": [
         {
           "station": "楠梓",
-          "mean": 66.0,
-          "max": 70.0,
-          "min": 61.0
+          "mean": 59.2,
+          "max": 66.0,
+          "min": 54.0
         },
         {
           "station": "左營",
-          "mean": 60.4,
-          "max": 64.0,
-          "min": 57.0
+          "mean": 48.2,
+          "max": 54.0,
+          "min": 46.0
         }
       ],
-      "max_mean_diff": 5.6,
+      "max_mean_diff": 11.0,
       "key_values": [
-        66.0,
-        60.4
+        59.2,
+        48.2
       ],
       "supporting_values": [
         5.0,
-        70.0,
-        69.0,
         66.0,
-        64.0,
-        61.0,
-        66.0,
-        64.0,
-        63.0,
-        60.0,
-        58.0,
-        57.0,
-        60.4,
-        5.6
+        62.0,
+        59.0,
+        55.0,
+        54.0,
+        59.2,
+        54.0,
+        46.0,
+        48.0,
+        47.0,
+        46.0,
+        48.2,
+        11.0
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -1517,51 +1516,51 @@
   {
     "id": 31,
     "category": "interpretation",
-    "query": "請問西屯站 2026-03-01 10:00 的 AQI 數值與空品等級？",
+    "query": "請問西屯站 2026-02-03 15:00 的 AQI 數值與空品等級？",
     "target_stations": [
       "西屯"
     ],
     "pollutant": "aqi",
-    "time_start": "2026-03-01 10:00",
-    "time_end": "2026-03-01 10:00",
+    "time_start": "2026-02-03 15:00",
+    "time_end": "2026-02-03 15:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "station": "西屯",
-      "time": "2026-03-01 10:00",
+      "time": "2026-02-03 15:00",
       "key_columns": [
         "aqi"
       ],
-      "aqi": 31.0,
-      "status": "良好",
-      "main_pollutant": null,
+      "aqi": 75.0,
+      "status": "普通",
+      "main_pollutant": "細懸浮微粒",
       "values": {
-        "aqi": 31.0,
-        "so2": 1.0,
-        "co": 0.3,
-        "o3": 14.0,
-        "o3_8hr": 15.0,
-        "pm10": 9.0,
-        "pm2_5": 10.0,
-        "no2": 11.0,
-        "wind_speed": 0.5,
-        "wind_direction": 351.0
+        "aqi": 75.0,
+        "so2": 1.4,
+        "co": 0.32,
+        "o3": 59.0,
+        "o3_8hr": 44.0,
+        "pm10": 57.0,
+        "pm2_5": 26.0,
+        "no2": 12.0,
+        "wind_speed": 3.4,
+        "wind_direction": 356.0
       },
       "data_missing": false,
       "key_values": [
-        31.0
+        75.0
       ],
       "supporting_values": [
-        31.0,
-        1.0,
-        0.3,
-        14.0,
-        15.0,
-        9.0,
-        10.0,
-        11.0,
-        0.5,
-        351.0
+        75.0,
+        1.4,
+        0.32,
+        59.0,
+        44.0,
+        57.0,
+        26.0,
+        12.0,
+        3.4,
+        356.0
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -1570,51 +1569,51 @@
   {
     "id": 32,
     "category": "interpretation",
-    "query": "忠明站 2026-03-01 10:00 的主要污染物是什麼？是否符合副指標最大值？",
+    "query": "忠明站 2026-01-24 11:00 的主要污染物是什麼？是否符合副指標最大值？",
     "target_stations": [
       "忠明"
     ],
     "pollutant": "aqi",
-    "time_start": "2026-03-01 10:00",
-    "time_end": "2026-03-01 10:00",
+    "time_start": "2026-01-24 11:00",
+    "time_end": "2026-01-24 11:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "station": "忠明",
-      "time": "2026-03-01 10:00",
+      "time": "2026-01-24 11:00",
       "key_columns": [
         "aqi"
       ],
-      "aqi": 33.0,
-      "status": "良好",
-      "main_pollutant": null,
+      "aqi": 60.0,
+      "status": "普通",
+      "main_pollutant": "細懸浮微粒",
       "values": {
-        "aqi": 33.0,
-        "so2": 1.7,
-        "co": 0.35,
-        "o3": 17.0,
-        "o3_8hr": 17.0,
-        "pm10": 10.0,
-        "pm2_5": 5.0,
-        "no2": 12.0,
-        "wind_speed": 0.8,
-        "wind_direction": 177.0
+        "aqi": 60.0,
+        "so2": 1.8,
+        "co": 0.3,
+        "o3": 26.0,
+        "o3_8hr": 13.0,
+        "pm10": 23.0,
+        "pm2_5": 11.0,
+        "no2": 8.0,
+        "wind_speed": 1.6,
+        "wind_direction": 340.0
       },
       "data_missing": false,
       "key_values": [
-        33.0
+        60.0
       ],
       "supporting_values": [
-        33.0,
-        1.7,
-        0.35,
-        17.0,
-        17.0,
-        10.0,
-        5.0,
-        12.0,
-        0.8,
-        177.0
+        60.0,
+        1.8,
+        0.3,
+        26.0,
+        13.0,
+        23.0,
+        11.0,
+        8.0,
+        1.6,
+        340.0
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -1623,51 +1622,51 @@
   {
     "id": 33,
     "category": "interpretation",
-    "query": "台北古亭站 2026-03-01 10:00 的 PM2.5 濃度是多少？",
+    "query": "台北古亭站 2026-04-11 08:00 的 PM2.5 濃度是多少？",
     "target_stations": [
       "古亭"
     ],
     "pollutant": "pm2_5",
-    "time_start": "2026-03-01 10:00",
-    "time_end": "2026-03-01 10:00",
+    "time_start": "2026-04-11 08:00",
+    "time_end": "2026-04-11 08:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "station": "古亭",
-      "time": "2026-03-01 10:00",
+      "time": "2026-04-11 08:00",
       "key_columns": [
         "pm2_5"
       ],
-      "aqi": 29.0,
-      "status": "良好",
-      "main_pollutant": null,
+      "aqi": 66.0,
+      "status": "普通",
+      "main_pollutant": "細懸浮微粒",
       "values": {
-        "aqi": 29.0,
+        "aqi": 66.0,
         "so2": 1.2,
-        "co": 0.27,
-        "o3": 30.0,
-        "o3_8hr": 31.0,
-        "pm10": 9.0,
-        "pm2_5": 5.0,
-        "no2": 10.0,
-        "wind_speed": 0.4,
-        "wind_direction": 53.0
+        "co": 0.26,
+        "o3": 11.0,
+        "o3_8hr": 12.0,
+        "pm10": 31.0,
+        "pm2_5": 19.0,
+        "no2": 9.0,
+        "wind_speed": 0.3,
+        "wind_direction": 40.0
       },
       "data_missing": false,
       "key_values": [
-        5.0
+        19.0
       ],
       "supporting_values": [
-        29.0,
+        66.0,
         1.2,
-        0.27,
-        30.0,
+        0.26,
+        11.0,
+        12.0,
         31.0,
+        19.0,
         9.0,
-        5.0,
-        10.0,
-        0.4,
-        53.0
+        0.3,
+        40.0
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -1676,50 +1675,51 @@
   {
     "id": 34,
     "category": "interpretation",
-    "query": "高雄小港站 2026-03-01 10:00 的 AQI 等級與活動建議？",
+    "query": "高雄小港站 2026-03-03 13:00 的 AQI 等級與活動建議？",
     "target_stations": [
       "小港"
     ],
     "pollutant": "aqi",
-    "time_start": "2026-03-01 10:00",
-    "time_end": "2026-03-01 10:00",
+    "time_start": "2026-03-03 13:00",
+    "time_end": "2026-03-03 13:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "station": "小港",
-      "time": "2026-03-01 10:00",
+      "time": "2026-03-03 13:00",
       "key_columns": [
         "aqi"
       ],
-      "aqi": 55.0,
+      "aqi": 78.0,
       "status": "普通",
       "main_pollutant": "細懸浮微粒",
       "values": {
-        "aqi": 55.0,
-        "so2": 3.7,
-        "co": 0.3,
-        "o3": 21.0,
-        "o3_8hr": 15.0,
-        "pm10": 19.0,
-        "pm2_5": 9.0,
-        "no2": null,
-        "wind_speed": 2.6,
-        "wind_direction": 264.0
+        "aqi": 78.0,
+        "so2": 1.6,
+        "co": 0.49,
+        "o3": 14.0,
+        "o3_8hr": 8.0,
+        "pm10": 34.0,
+        "pm2_5": 21.0,
+        "no2": 28.0,
+        "wind_speed": 2.1,
+        "wind_direction": 263.0
       },
       "data_missing": false,
       "key_values": [
-        55.0
+        78.0
       ],
       "supporting_values": [
-        55.0,
-        3.7,
-        0.3,
+        78.0,
+        1.6,
+        0.49,
+        14.0,
+        8.0,
+        34.0,
         21.0,
-        15.0,
-        19.0,
-        9.0,
-        2.6,
-        264.0
+        28.0,
+        2.1,
+        263.0
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -1728,51 +1728,51 @@
   {
     "id": 35,
     "category": "interpretation",
-    "query": "新竹站 2026-03-01 10:00 的臭氧 O3 8小時平均值？",
+    "query": "新竹站 2026-07-27 16:00 的臭氧 O3 8小時平均值？",
     "target_stations": [
       "新竹"
     ],
     "pollutant": "o3",
-    "time_start": "2026-03-01 10:00",
-    "time_end": "2026-03-01 10:00",
+    "time_start": "2026-07-27 16:00",
+    "time_end": "2026-07-27 16:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "station": "新竹",
-      "time": "2026-03-01 10:00",
+      "time": "2026-07-27 16:00",
       "key_columns": [
         "o3_8hr"
       ],
-      "aqi": 18.0,
+      "aqi": 42.0,
       "status": "良好",
       "main_pollutant": null,
       "values": {
-        "aqi": 18.0,
-        "so2": 0.8,
-        "co": 0.29,
-        "o3": 20.0,
-        "o3_8hr": 13.0,
-        "pm10": 6.0,
-        "pm2_5": 4.0,
-        "no2": 7.0,
-        "wind_speed": 0.4,
-        "wind_direction": 134.0
+        "aqi": 42.0,
+        "so2": 0.7,
+        "co": 0.22,
+        "o3": 37.0,
+        "o3_8hr": 30.0,
+        "pm10": 16.0,
+        "pm2_5": 13.0,
+        "no2": 10.0,
+        "wind_speed": 0.8,
+        "wind_direction": 105.0
       },
       "data_missing": false,
       "key_values": [
-        13.0
+        30.0
       ],
       "supporting_values": [
-        18.0,
-        0.8,
-        0.29,
-        20.0,
+        42.0,
+        0.7,
+        0.22,
+        37.0,
+        30.0,
+        16.0,
         13.0,
-        6.0,
-        4.0,
-        7.0,
-        0.4,
-        134.0
+        10.0,
+        0.8,
+        105.0
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -1781,53 +1781,53 @@
   {
     "id": 36,
     "category": "interpretation",
-    "query": "桃園站 2026-03-01 10:00 的 SO2 與 NO2 數值？",
+    "query": "桃園站 2026-09-09 07:00 的 SO2 與 NO2 數值？",
     "target_stations": [
       "桃園"
     ],
     "pollutant": "so2",
-    "time_start": "2026-03-01 10:00",
-    "time_end": "2026-03-01 10:00",
+    "time_start": "2026-09-09 07:00",
+    "time_end": "2026-09-09 07:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "station": "桃園",
-      "time": "2026-03-01 10:00",
+      "time": "2026-09-09 07:00",
       "key_columns": [
         "so2",
         "no2"
       ],
-      "aqi": 29.0,
+      "aqi": 48.0,
       "status": "良好",
       "main_pollutant": null,
       "values": {
-        "aqi": 29.0,
-        "so2": 0.5,
-        "co": 0.29,
+        "aqi": 48.0,
+        "so2": 1.6,
+        "co": 0.36,
         "o3": 32.0,
-        "o3_8hr": 31.0,
-        "pm10": 3.0,
-        "pm2_5": 2.0,
-        "no2": 8.0,
-        "wind_speed": 1.4,
-        "wind_direction": 94.0
+        "o3_8hr": 35.0,
+        "pm10": 24.0,
+        "pm2_5": 13.0,
+        "no2": 13.0,
+        "wind_speed": 1.1,
+        "wind_direction": 34.0
       },
       "data_missing": false,
       "key_values": [
-        0.5,
-        8.0
+        1.6,
+        13.0
       ],
       "supporting_values": [
-        29.0,
-        0.5,
-        0.29,
+        48.0,
+        1.6,
+        0.36,
         32.0,
-        31.0,
-        3.0,
-        2.0,
-        8.0,
-        1.4,
-        94.0
+        35.0,
+        24.0,
+        13.0,
+        13.0,
+        1.1,
+        34.0
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -1836,51 +1836,51 @@
   {
     "id": 37,
     "category": "interpretation",
-    "query": "台南善化站 2026-03-01 10:00 的空氣品質顏色代碼是什麼？",
+    "query": "台南善化站 2026-05-21 21:00 的空氣品質顏色代碼是什麼？",
     "target_stations": [
       "善化"
     ],
     "pollutant": "aqi",
-    "time_start": "2026-03-01 10:00",
-    "time_end": "2026-03-01 10:00",
+    "time_start": "2026-05-21 21:00",
+    "time_end": "2026-05-21 21:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "station": "善化",
-      "time": "2026-03-01 10:00",
+      "time": "2026-05-21 21:00",
       "key_columns": [
         "aqi"
       ],
-      "aqi": 80.0,
-      "status": "普通",
-      "main_pollutant": "細懸浮微粒",
+      "aqi": 47.0,
+      "status": "良好",
+      "main_pollutant": null,
       "values": {
-        "aqi": 80.0,
-        "so2": 2.0,
-        "co": 0.29,
-        "o3": 19.0,
-        "o3_8hr": 12.0,
-        "pm10": 39.0,
-        "pm2_5": 23.0,
-        "no2": 6.0,
-        "wind_speed": 1.1,
-        "wind_direction": 224.0
+        "aqi": 47.0,
+        "so2": 0.2,
+        "co": 0.12,
+        "o3": 10.0,
+        "o3_8hr": 14.0,
+        "pm10": 22.0,
+        "pm2_5": 13.0,
+        "no2": 4.0,
+        "wind_speed": 1.8,
+        "wind_direction": 356.0
       },
       "data_missing": false,
       "key_values": [
-        80.0
+        47.0
       ],
       "supporting_values": [
-        80.0,
-        2.0,
-        0.29,
-        19.0,
-        12.0,
-        39.0,
-        23.0,
-        6.0,
-        1.1,
-        224.0
+        47.0,
+        0.2,
+        0.12,
+        10.0,
+        14.0,
+        22.0,
+        13.0,
+        4.0,
+        1.8,
+        356.0
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -1889,51 +1889,51 @@
   {
     "id": 38,
     "category": "interpretation",
-    "query": "彰化站 2026-03-01 10:00 的 PM10 濃度是否超標？",
+    "query": "彰化站 2026-02-17 10:00 的 PM10 濃度是否超標？",
     "target_stations": [
       "彰化"
     ],
     "pollutant": "pm10",
-    "time_start": "2026-03-01 10:00",
-    "time_end": "2026-03-01 10:00",
+    "time_start": "2026-02-17 10:00",
+    "time_end": "2026-02-17 10:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "station": "彰化",
-      "time": "2026-03-01 10:00",
+      "time": "2026-02-17 10:00",
       "key_columns": [
         "pm10"
       ],
-      "aqi": 35.0,
+      "aqi": 45.0,
       "status": "良好",
       "main_pollutant": null,
       "values": {
-        "aqi": 35.0,
-        "so2": 1.4,
-        "co": 0.34,
-        "o3": 20.0,
-        "o3_8hr": 18.0,
-        "pm10": 11.0,
-        "pm2_5": 8.0,
-        "no2": 9.0,
-        "wind_speed": 1.5,
-        "wind_direction": 348.0
+        "aqi": 45.0,
+        "so2": 0.8,
+        "co": 0.29,
+        "o3": 36.0,
+        "o3_8hr": 42.0,
+        "pm10": 14.0,
+        "pm2_5": 14.0,
+        "no2": 6.0,
+        "wind_speed": 2.6,
+        "wind_direction": 2.0
       },
       "data_missing": false,
       "key_values": [
-        11.0
+        14.0
       ],
       "supporting_values": [
-        35.0,
-        1.4,
-        0.34,
-        20.0,
-        18.0,
-        11.0,
-        8.0,
-        9.0,
-        1.5,
-        348.0
+        45.0,
+        0.8,
+        0.29,
+        36.0,
+        42.0,
+        14.0,
+        14.0,
+        6.0,
+        2.6,
+        2.0
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -1942,51 +1942,51 @@
   {
     "id": 39,
     "category": "interpretation",
-    "query": "花蓮站 2026-03-01 10:00 的空氣品質等級？",
+    "query": "花蓮站 2026-10-11 12:00 的空氣品質等級？",
     "target_stations": [
       "花蓮"
     ],
     "pollutant": "aqi",
-    "time_start": "2026-03-01 10:00",
-    "time_end": "2026-03-01 10:00",
+    "time_start": "2026-10-11 12:00",
+    "time_end": "2026-10-11 12:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "station": "花蓮",
-      "time": "2026-03-01 10:00",
+      "time": "2026-10-11 12:00",
       "key_columns": [
         "aqi"
       ],
-      "aqi": 24.0,
+      "aqi": 39.0,
       "status": "良好",
       "main_pollutant": null,
       "values": {
-        "aqi": 24.0,
-        "so2": 0.0,
-        "co": 0.22,
-        "o3": 25.0,
-        "o3_8hr": 26.0,
-        "pm10": 7.0,
-        "pm2_5": 0.0,
+        "aqi": 39.0,
+        "so2": 1.4,
+        "co": 0.18,
+        "o3": 50.0,
+        "o3_8hr": 28.0,
+        "pm10": 26.0,
+        "pm2_5": 11.0,
         "no2": 2.0,
-        "wind_speed": 2.4,
-        "wind_direction": 228.0
+        "wind_speed": 2.2,
+        "wind_direction": 67.0
       },
       "data_missing": false,
       "key_values": [
-        24.0
+        39.0
       ],
       "supporting_values": [
-        24.0,
-        0.0,
-        0.22,
-        25.0,
+        39.0,
+        1.4,
+        0.18,
+        50.0,
+        28.0,
         26.0,
-        7.0,
-        0.0,
+        11.0,
         2.0,
-        2.4,
-        228.0
+        2.2,
+        67.0
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -1995,51 +1995,51 @@
   {
     "id": 40,
     "category": "interpretation",
-    "query": "屏東恆春站 2026-03-01 10:00 的風速風向及 PM2.5？",
+    "query": "屏東恆春站 2026-06-30 03:00 的風速風向及 PM2.5？",
     "target_stations": [
       "恆春"
     ],
     "pollutant": "pm2_5",
-    "time_start": "2026-03-01 10:00",
-    "time_end": "2026-03-01 10:00",
+    "time_start": "2026-06-30 03:00",
+    "time_end": "2026-06-30 03:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "station": "恆春",
-      "time": "2026-03-01 10:00",
+      "time": "2026-06-30 03:00",
       "key_columns": [
         "pm2_5"
       ],
-      "aqi": 39.0,
+      "aqi": 22.0,
       "status": "良好",
       "main_pollutant": null,
       "values": {
-        "aqi": 39.0,
-        "so2": 1.0,
-        "co": 0.16,
-        "o3": 42.0,
-        "o3_8hr": 42.0,
-        "pm10": 6.0,
+        "aqi": 22.0,
+        "so2": 0.3,
+        "co": 0.08,
+        "o3": 6.0,
+        "o3_8hr": 8.0,
+        "pm10": 10.0,
         "pm2_5": 0.0,
-        "no2": 0.0,
-        "wind_speed": 5.9,
-        "wind_direction": 38.0
+        "no2": 1.0,
+        "wind_speed": 3.4,
+        "wind_direction": 23.0
       },
       "data_missing": false,
       "key_values": [
         0.0
       ],
       "supporting_values": [
-        39.0,
-        1.0,
-        0.16,
-        42.0,
-        42.0,
+        22.0,
+        0.3,
+        0.08,
         6.0,
+        8.0,
+        10.0,
         0.0,
-        0.0,
-        5.9,
-        38.0
+        1.0,
+        3.4,
+        23.0
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -2048,51 +2048,51 @@
   {
     "id": 41,
     "category": "interpretation",
-    "query": "新北淡水站 2026-03-01 10:00 的 AQI 指標值？",
+    "query": "新北淡水站 2026-08-24 18:00 的 AQI 指標值？",
     "target_stations": [
       "淡水"
     ],
     "pollutant": "aqi",
-    "time_start": "2026-03-01 10:00",
-    "time_end": "2026-03-01 10:00",
+    "time_start": "2026-08-24 18:00",
+    "time_end": "2026-08-24 18:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "station": "淡水",
-      "time": "2026-03-01 10:00",
+      "time": "2026-08-24 18:00",
       "key_columns": [
         "aqi"
       ],
-      "aqi": 31.0,
+      "aqi": 20.0,
       "status": "良好",
       "main_pollutant": null,
       "values": {
-        "aqi": 31.0,
-        "so2": 0.8,
-        "co": 0.17,
-        "o3": 42.0,
-        "o3_8hr": 33.0,
+        "aqi": 20.0,
+        "so2": 0.5,
+        "co": 0.15,
+        "o3": 19.0,
+        "o3_8hr": 22.0,
         "pm10": 0.0,
-        "pm2_5": 2.0,
-        "no2": 1.0,
-        "wind_speed": 3.1,
-        "wind_direction": 140.0
+        "pm2_5": 3.0,
+        "no2": 2.0,
+        "wind_speed": 2.5,
+        "wind_direction": 150.0
       },
       "data_missing": false,
       "key_values": [
-        31.0
+        20.0
       ],
       "supporting_values": [
-        31.0,
-        0.8,
-        0.17,
-        42.0,
-        33.0,
+        20.0,
+        0.5,
+        0.15,
+        19.0,
+        22.0,
         0.0,
+        3.0,
         2.0,
-        1.0,
-        3.1,
-        140.0
+        2.5,
+        150.0
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -2101,51 +2101,51 @@
   {
     "id": 42,
     "category": "interpretation",
-    "query": "新港測站 2026-03-01 10:00 的空氣品質狀況與等級？",
+    "query": "新港測站 2026-01-31 09:00 的空氣品質狀況與等級？",
     "target_stations": [
       "新港"
     ],
     "pollutant": "aqi",
-    "time_start": "2026-03-01 10:00",
-    "time_end": "2026-03-01 10:00",
+    "time_start": "2026-01-31 09:00",
+    "time_end": "2026-01-31 09:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "station": "新港",
-      "time": "2026-03-01 10:00",
+      "time": "2026-01-31 09:00",
       "key_columns": [
         "aqi"
       ],
-      "aqi": 56.0,
+      "aqi": 84.0,
       "status": "普通",
       "main_pollutant": "細懸浮微粒",
       "values": {
-        "aqi": 56.0,
-        "so2": 1.7,
-        "co": 0.3,
-        "o3": 22.0,
-        "o3_8hr": 15.0,
-        "pm10": 21.0,
-        "pm2_5": 16.0,
+        "aqi": 84.0,
+        "so2": 1.3,
+        "co": 0.29,
+        "o3": 19.0,
+        "o3_8hr": 20.0,
+        "pm10": 30.0,
+        "pm2_5": 26.0,
         "no2": 7.0,
-        "wind_speed": 1.6,
-        "wind_direction": 323.0
+        "wind_speed": 1.7,
+        "wind_direction": 10.0
       },
       "data_missing": false,
       "key_values": [
-        56.0
+        84.0
       ],
       "supporting_values": [
-        56.0,
-        1.7,
-        0.3,
-        22.0,
-        15.0,
-        21.0,
-        16.0,
+        84.0,
+        1.3,
+        0.29,
+        19.0,
+        20.0,
+        30.0,
+        26.0,
         7.0,
-        1.6,
-        323.0
+        1.7,
+        10.0
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -2154,51 +2154,51 @@
   {
     "id": 43,
     "category": "interpretation",
-    "query": "南投竹山站 2026-03-01 10:00 的主要空氣污染物？",
+    "query": "南投竹山站 2026-03-16 14:00 的主要空氣污染物？",
     "target_stations": [
       "竹山"
     ],
     "pollutant": "aqi",
-    "time_start": "2026-03-01 10:00",
-    "time_end": "2026-03-01 10:00",
+    "time_start": "2026-03-16 14:00",
+    "time_end": "2026-03-16 14:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "station": "竹山",
-      "time": "2026-03-01 10:00",
+      "time": "2026-03-16 14:00",
       "key_columns": [
         "aqi"
       ],
-      "aqi": 67.0,
+      "aqi": 74.0,
       "status": "普通",
       "main_pollutant": "細懸浮微粒",
       "values": {
-        "aqi": 67.0,
-        "so2": 1.3,
-        "co": 0.29,
-        "o3": 11.0,
-        "o3_8hr": 9.0,
-        "pm10": 17.0,
-        "pm2_5": 17.0,
-        "no2": 7.0,
-        "wind_speed": 0.6,
-        "wind_direction": 62.0
+        "aqi": 74.0,
+        "so2": 2.0,
+        "co": 0.19,
+        "o3": 73.0,
+        "o3_8hr": 46.0,
+        "pm10": 58.0,
+        "pm2_5": 25.0,
+        "no2": 4.0,
+        "wind_speed": 1.9,
+        "wind_direction": 279.0
       },
       "data_missing": false,
       "key_values": [
-        67.0
+        74.0
       ],
       "supporting_values": [
-        67.0,
-        1.3,
-        0.29,
-        11.0,
-        9.0,
-        17.0,
-        17.0,
-        7.0,
-        0.6,
-        62.0
+        74.0,
+        2.0,
+        0.19,
+        73.0,
+        46.0,
+        58.0,
+        25.0,
+        4.0,
+        1.9,
+        279.0
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -2207,51 +2207,51 @@
   {
     "id": 44,
     "category": "interpretation",
-    "query": "新北新莊站 2026-03-01 10:00 的 PM2.5 濃度與健康指引？",
+    "query": "新北新莊站 2026-05-09 20:00 的 PM2.5 濃度與健康指引？",
     "target_stations": [
       "新莊"
     ],
     "pollutant": "pm2_5",
-    "time_start": "2026-03-01 10:00",
-    "time_end": "2026-03-01 10:00",
+    "time_start": "2026-05-09 20:00",
+    "time_end": "2026-05-09 20:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "station": "新莊",
-      "time": "2026-03-01 10:00",
+      "time": "2026-05-09 20:00",
       "key_columns": [
         "pm2_5"
       ],
-      "aqi": 33.0,
+      "aqi": 46.0,
       "status": "良好",
       "main_pollutant": null,
       "values": {
-        "aqi": 33.0,
-        "so2": 0.9,
-        "co": 0.27,
-        "o3": 27.0,
-        "o3_8hr": 29.0,
-        "pm10": 10.0,
-        "pm2_5": 2.0,
-        "no2": 14.0,
-        "wind_speed": 3.3,
-        "wind_direction": 23.0
+        "aqi": 46.0,
+        "so2": 0.4,
+        "co": 0.19,
+        "o3": 49.0,
+        "o3_8hr": 50.0,
+        "pm10": 13.0,
+        "pm2_5": 5.0,
+        "no2": 9.0,
+        "wind_speed": 4.5,
+        "wind_direction": 59.0
       },
       "data_missing": false,
       "key_values": [
-        2.0
+        5.0
       ],
       "supporting_values": [
-        33.0,
-        0.9,
-        0.27,
-        27.0,
-        29.0,
-        10.0,
-        2.0,
-        14.0,
-        3.3,
-        23.0
+        46.0,
+        0.4,
+        0.19,
+        49.0,
+        50.0,
+        13.0,
+        5.0,
+        9.0,
+        4.5,
+        59.0
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -2260,51 +2260,51 @@
   {
     "id": 45,
     "category": "interpretation",
-    "query": "基隆站 2026-03-01 10:00 的空氣品質指標分類？",
+    "query": "基隆站 2026-09-27 06:00 的空氣品質指標分類？",
     "target_stations": [
       "基隆"
     ],
     "pollutant": "aqi",
-    "time_start": "2026-03-01 10:00",
-    "time_end": "2026-03-01 10:00",
+    "time_start": "2026-09-27 06:00",
+    "time_end": "2026-09-27 06:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "station": "基隆",
-      "time": "2026-03-01 10:00",
+      "time": "2026-09-27 06:00",
       "key_columns": [
         "aqi"
       ],
-      "aqi": 23.0,
-      "status": "良好",
-      "main_pollutant": null,
+      "aqi": 67.0,
+      "status": "普通",
+      "main_pollutant": "細懸浮微粒",
       "values": {
-        "aqi": 23.0,
-        "so2": 0.9,
-        "co": 0.23,
-        "o3": 37.0,
-        "o3_8hr": 25.0,
-        "pm10": 3.0,
-        "pm2_5": 4.0,
-        "no2": 2.0,
-        "wind_speed": 0.2,
-        "wind_direction": 320.0
+        "aqi": 67.0,
+        "so2": 1.4,
+        "co": 0.37,
+        "o3": 12.0,
+        "o3_8hr": 10.0,
+        "pm10": 38.0,
+        "pm2_5": 29.0,
+        "no2": 8.0,
+        "wind_speed": 1.2,
+        "wind_direction": 252.0
       },
       "data_missing": false,
       "key_values": [
-        23.0
+        67.0
       ],
       "supporting_values": [
-        23.0,
-        0.9,
-        0.23,
-        37.0,
-        25.0,
-        3.0,
-        4.0,
-        2.0,
-        0.2,
-        320.0
+        67.0,
+        1.4,
+        0.37,
+        12.0,
+        10.0,
+        38.0,
+        29.0,
+        8.0,
+        1.2,
+        252.0
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -2577,56 +2577,55 @@
   {
     "id": 61,
     "category": "direct_answer",
-    "query": "西屯站 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5 是上升還是下降？",
+    "query": "西屯站 2026-02-10 09:00 至 2026-02-10 13:00 的 PM2.5 是上升還是下降？",
     "target_stations": [
       "西屯"
     ],
     "pollutant": "pm2_5",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-02-10 09:00",
+    "time_end": "2026-02-10 13:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "column": "pm2_5",
       "station": "西屯",
       "n_points": 5,
-      "start_time": "2026-03-01 08:00",
-      "start_value": 4.0,
-      "end_time": "2026-03-01 12:00",
-      "end_value": 7.0,
-      "net_delta": 3.0,
-      "direction": "上升",
-      "mean": 7.0,
-      "min": 4.0,
-      "max": 10.0,
+      "start_time": "2026-02-10 09:00",
+      "start_value": 20.0,
+      "end_time": "2026-02-10 13:00",
+      "end_value": 6.0,
+      "net_delta": -14.0,
+      "direction": "下降",
+      "mean": 18.2,
+      "min": 6.0,
+      "max": 25.0,
       "key_values": [
-        4.0,
-        7.0
+        20.0,
+        6.0
       ],
       "supporting_values": [
-        4.0,
-        7.0,
-        10.0,
-        7.0,
-        7.0,
-        3.0,
-        3.0,
-        7.0,
+        20.0,
+        25.0,
+        22.0,
+        18.0,
+        6.0,
+        -14.0,
+        14.0,
+        18.2,
         5.0,
-        75.0,
-        75.0
+        -70.0,
+        70.0
       ],
       "answer_type": "direction",
-      "short_answer": "上升",
+      "short_answer": "下降",
       "short_answer_patterns": [
-        "上升",
-        "增加",
-        "升高",
-        "上揚",
-        "攀升",
-        "走高",
-        "變高",
-        "增高"
+        "下降",
+        "減少",
+        "降低",
+        "下滑",
+        "走低",
+        "變低",
+        "回落"
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -2635,44 +2634,44 @@
   {
     "id": 62,
     "category": "direct_answer",
-    "query": "安南站 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5 是上升還是下降？",
+    "query": "安南站 2026-05-14 16:00 至 2026-05-14 20:00 的 PM2.5 是上升還是下降？",
     "target_stations": [
       "安南"
     ],
     "pollutant": "pm2_5",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-05-14 16:00",
+    "time_end": "2026-05-14 20:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "column": "pm2_5",
       "station": "安南",
       "n_points": 5,
-      "start_time": "2026-03-01 08:00",
-      "start_value": 23.0,
-      "end_time": "2026-03-01 12:00",
-      "end_value": 10.0,
-      "net_delta": -13.0,
+      "start_time": "2026-05-14 16:00",
+      "start_value": 12.0,
+      "end_time": "2026-05-14 20:00",
+      "end_value": 9.0,
+      "net_delta": -3.0,
       "direction": "下降",
-      "mean": 22.0,
-      "min": 10.0,
-      "max": 30.0,
+      "mean": 10.4,
+      "min": 9.0,
+      "max": 12.0,
       "key_values": [
-        23.0,
-        10.0
+        12.0,
+        9.0
       ],
       "supporting_values": [
-        23.0,
-        30.0,
-        29.0,
-        18.0,
+        12.0,
+        11.0,
         10.0,
-        -13.0,
-        13.0,
-        22.0,
+        10.0,
+        9.0,
+        -3.0,
+        3.0,
+        10.4,
         5.0,
-        -56.52,
-        56.52
+        -25.0,
+        25.0
       ],
       "answer_type": "direction",
       "short_answer": "下降",
@@ -2692,55 +2691,56 @@
   {
     "id": 63,
     "category": "direct_answer",
-    "query": "南投站 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5 整體是上升、下降還是持平？",
+    "query": "南投站 2026-08-10 07:00 至 2026-08-10 11:00 的 PM2.5 整體是上升、下降還是持平？",
     "target_stations": [
       "南投"
     ],
     "pollutant": "pm2_5",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-08-10 07:00",
+    "time_end": "2026-08-10 11:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "column": "pm2_5",
       "station": "南投",
       "n_points": 5,
-      "start_time": "2026-03-01 08:00",
-      "start_value": 11.0,
-      "end_time": "2026-03-01 12:00",
-      "end_value": 11.0,
-      "net_delta": 0.0,
-      "direction": "平穩",
-      "mean": 13.4,
-      "min": 11.0,
-      "max": 18.0,
+      "start_time": "2026-08-10 07:00",
+      "start_value": 5.0,
+      "end_time": "2026-08-10 11:00",
+      "end_value": 6.0,
+      "net_delta": 1.0,
+      "direction": "上升",
+      "mean": 7.2,
+      "min": 5.0,
+      "max": 10.0,
       "key_values": [
-        11.0,
-        11.0
+        5.0,
+        6.0
       ],
       "supporting_values": [
-        11.0,
-        14.0,
-        18.0,
-        13.0,
-        11.0,
-        0.0,
-        0.0,
-        13.4,
         5.0,
-        0.0,
-        0.0
+        9.0,
+        10.0,
+        6.0,
+        6.0,
+        1.0,
+        1.0,
+        7.2,
+        5.0,
+        20.0,
+        20.0
       ],
       "answer_type": "direction",
-      "short_answer": "平穩",
+      "short_answer": "上升",
       "short_answer_patterns": [
-        "平穩",
-        "持平",
-        "穩定",
-        "無明顯",
-        "沒有明顯",
-        "差不多",
-        "維持"
+        "上升",
+        "增加",
+        "升高",
+        "上揚",
+        "攀升",
+        "走高",
+        "變高",
+        "增高"
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -2749,55 +2749,56 @@
   {
     "id": 64,
     "category": "direct_answer",
-    "query": "竹山站 2026-03-01 08:00 至 2026-03-01 12:00 的 AQI 是上升還是下降？",
+    "query": "竹山站 2026-10-02 12:00 至 2026-10-02 16:00 的 AQI 是上升還是下降？",
     "target_stations": [
       "竹山"
     ],
     "pollutant": "aqi",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-10-02 12:00",
+    "time_end": "2026-10-02 16:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "column": "aqi",
       "station": "竹山",
       "n_points": 5,
-      "start_time": "2026-03-01 08:00",
-      "start_value": 67.0,
-      "end_time": "2026-03-01 12:00",
-      "end_value": 58.0,
-      "net_delta": -9.0,
-      "direction": "下降",
-      "mean": 64.4,
-      "min": 58.0,
-      "max": 68.0,
+      "start_time": "2026-10-02 12:00",
+      "start_value": 69.0,
+      "end_time": "2026-10-02 16:00",
+      "end_value": 85.0,
+      "net_delta": 16.0,
+      "direction": "上升",
+      "mean": 81.4,
+      "min": 69.0,
+      "max": 87.0,
       "key_values": [
-        67.0,
-        58.0
+        69.0,
+        85.0
       ],
       "supporting_values": [
-        67.0,
-        68.0,
-        67.0,
-        62.0,
-        58.0,
-        -9.0,
-        9.0,
-        64.4,
+        69.0,
+        81.0,
+        87.0,
+        85.0,
+        85.0,
+        16.0,
+        16.0,
+        81.4,
         5.0,
-        -13.43,
-        13.43
+        23.19,
+        23.19
       ],
       "answer_type": "direction",
-      "short_answer": "下降",
+      "short_answer": "上升",
       "short_answer_patterns": [
-        "下降",
-        "減少",
-        "降低",
-        "下滑",
-        "走低",
-        "變低",
-        "回落"
+        "上升",
+        "增加",
+        "升高",
+        "上揚",
+        "攀升",
+        "走高",
+        "變高",
+        "增高"
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -2806,49 +2807,50 @@
   {
     "id": 65,
     "category": "direct_answer",
-    "query": "西屯站 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5 哪個小時最高？",
+    "query": "西屯站 2026-03-24 06:00 至 2026-03-24 11:00 的 PM2.5 哪個小時最高？",
     "target_stations": [
       "西屯"
     ],
     "pollutant": "pm2_5",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-03-24 06:00",
+    "time_end": "2026-03-24 11:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "column": "pm2_5",
       "station": "西屯",
-      "n_points": 5,
-      "start_time": "2026-03-01 08:00",
-      "start_value": 4.0,
-      "end_time": "2026-03-01 12:00",
-      "end_value": 7.0,
-      "net_delta": 3.0,
+      "n_points": 6,
+      "start_time": "2026-03-24 06:00",
+      "start_value": 26.0,
+      "end_time": "2026-03-24 11:00",
+      "end_value": 27.0,
+      "net_delta": 1.0,
       "direction": "上升",
-      "mean": 7.0,
-      "min": 4.0,
-      "max": 10.0,
+      "mean": 26.6667,
+      "min": 20.0,
+      "max": 32.0,
       "key_values": [
-        10.0
+        32.0
       ],
       "supporting_values": [
-        4.0,
-        7.0,
-        10.0,
-        7.0,
-        7.0,
-        3.0,
-        3.0,
-        7.0,
-        5.0,
-        75.0,
-        75.0
+        26.0,
+        31.0,
+        32.0,
+        24.0,
+        20.0,
+        27.0,
+        1.0,
+        1.0,
+        26.6667,
+        6.0,
+        3.85,
+        3.85
       ],
       "answer_type": "peak_time",
-      "short_answer": "10:00",
+      "short_answer": "08:00",
       "short_answer_patterns": [
-        "(?:(?<![\\d:])0?10:00(?!\\d)|(?<![\\d.:])10\\s*[點時](?!\\d))(?:(?!\\d{1,2}:\\d{2}|\\d{1,2}\\s*[點時])[^。；;？?\\n]){0,30}(?:最高|峰值|高峰|最大)",
-        "(?:最高|峰值|高峰|最大)(?:(?!\\d{1,2}:\\d{2}|\\d{1,2}\\s*[點時])[^。；;？?\\n]){0,30}(?:(?<![\\d:])0?10:00(?!\\d)|(?<![\\d.:])10\\s*[點時](?!\\d))"
+        "(?:(?<![\\d:])0?8:00(?!\\d)|(?<![\\d.:])8\\s*[點時](?!\\d))(?:(?!\\d{1,2}:\\d{2}|\\d{1,2}\\s*[點時])[^。；;？?\\n]){0,30}(?:最高|峰值|高峰|最大)",
+        "(?:最高|峰值|高峰|最大)(?:(?!\\d{1,2}:\\d{2}|\\d{1,2}\\s*[點時])[^。；;？?\\n]){0,30}(?:(?<![\\d:])0?8:00(?!\\d)|(?<![\\d.:])8\\s*[點時](?!\\d))"
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -2857,49 +2859,50 @@
   {
     "id": 66,
     "category": "direct_answer",
-    "query": "善化站 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5 哪個小時最高？",
+    "query": "善化站 2026-06-18 13:00 至 2026-06-18 18:00 的 PM2.5 哪個小時最高？",
     "target_stations": [
       "善化"
     ],
     "pollutant": "pm2_5",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-06-18 13:00",
+    "time_end": "2026-06-18 18:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "column": "pm2_5",
       "station": "善化",
-      "n_points": 5,
-      "start_time": "2026-03-01 08:00",
-      "start_value": 23.0,
-      "end_time": "2026-03-01 12:00",
-      "end_value": 18.0,
-      "net_delta": -5.0,
-      "direction": "下降",
-      "mean": 21.6,
-      "min": 17.0,
-      "max": 27.0,
+      "n_points": 6,
+      "start_time": "2026-06-18 13:00",
+      "start_value": 3.0,
+      "end_time": "2026-06-18 18:00",
+      "end_value": 5.0,
+      "net_delta": 2.0,
+      "direction": "上升",
+      "mean": 3.5,
+      "min": 1.0,
+      "max": 6.0,
       "key_values": [
-        27.0
+        6.0
       ],
       "supporting_values": [
-        23.0,
-        27.0,
-        23.0,
-        17.0,
-        18.0,
-        -5.0,
+        3.0,
+        1.0,
+        1.0,
+        6.0,
         5.0,
-        21.6,
         5.0,
-        -21.74,
-        21.74
+        2.0,
+        2.0,
+        3.5,
+        6.0,
+        66.67,
+        66.67
       ],
       "answer_type": "peak_time",
-      "short_answer": "09:00",
+      "short_answer": "16:00",
       "short_answer_patterns": [
-        "(?:(?<![\\d:])0?9:00(?!\\d)|(?<![\\d.:])9\\s*[點時](?!\\d))(?:(?!\\d{1,2}:\\d{2}|\\d{1,2}\\s*[點時])[^。；;？?\\n]){0,30}(?:最高|峰值|高峰|最大)",
-        "(?:最高|峰值|高峰|最大)(?:(?!\\d{1,2}:\\d{2}|\\d{1,2}\\s*[點時])[^。；;？?\\n]){0,30}(?:(?<![\\d:])0?9:00(?!\\d)|(?<![\\d.:])9\\s*[點時](?!\\d))"
+        "(?:(?<![\\d:])0?16:00(?!\\d)|(?<![\\d.:])16\\s*[點時](?!\\d))(?:(?!\\d{1,2}:\\d{2}|\\d{1,2}\\s*[點時])[^。；;？?\\n]){0,30}(?:最高|峰值|高峰|最大)",
+        "(?:最高|峰值|高峰|最大)(?:(?!\\d{1,2}:\\d{2}|\\d{1,2}\\s*[點時])[^。；;？?\\n]){0,30}(?:(?<![\\d:])0?16:00(?!\\d)|(?<![\\d.:])16\\s*[點時](?!\\d))"
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -2908,49 +2911,50 @@
   {
     "id": 67,
     "category": "direct_answer",
-    "query": "員林站 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5 在幾點最高？",
+    "query": "員林站 2026-01-04 15:00 至 2026-01-04 20:00 的 PM2.5 在幾點最高？",
     "target_stations": [
       "員林"
     ],
     "pollutant": "pm2_5",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-01-04 15:00",
+    "time_end": "2026-01-04 20:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "column": "pm2_5",
       "station": "員林",
-      "n_points": 5,
-      "start_time": "2026-03-01 08:00",
-      "start_value": 8.0,
-      "end_time": "2026-03-01 12:00",
-      "end_value": 14.0,
-      "net_delta": 6.0,
+      "n_points": 6,
+      "start_time": "2026-01-04 15:00",
+      "start_value": 21.0,
+      "end_time": "2026-01-04 20:00",
+      "end_value": 23.0,
+      "net_delta": 2.0,
       "direction": "上升",
-      "mean": 10.8,
-      "min": 8.0,
-      "max": 15.0,
+      "mean": 20.8333,
+      "min": 16.0,
+      "max": 30.0,
       "key_values": [
-        15.0
+        30.0
       ],
       "supporting_values": [
-        8.0,
-        8.0,
-        9.0,
-        15.0,
-        14.0,
+        21.0,
+        18.0,
+        16.0,
+        17.0,
+        30.0,
+        23.0,
+        2.0,
+        2.0,
+        20.8333,
         6.0,
-        6.0,
-        10.8,
-        5.0,
-        75.0,
-        75.0
+        9.52,
+        9.52
       ],
       "answer_type": "peak_time",
-      "short_answer": "11:00",
+      "short_answer": "19:00",
       "short_answer_patterns": [
-        "(?:(?<![\\d:])0?11:00(?!\\d)|(?<![\\d.:])11\\s*[點時](?!\\d))(?:(?!\\d{1,2}:\\d{2}|\\d{1,2}\\s*[點時])[^。；;？?\\n]){0,30}(?:最高|峰值|高峰|最大)",
-        "(?:最高|峰值|高峰|最大)(?:(?!\\d{1,2}:\\d{2}|\\d{1,2}\\s*[點時])[^。；;？?\\n]){0,30}(?:(?<![\\d:])0?11:00(?!\\d)|(?<![\\d.:])11\\s*[點時](?!\\d))"
+        "(?:(?<![\\d:])0?19:00(?!\\d)|(?<![\\d.:])19\\s*[點時](?!\\d))(?:(?!\\d{1,2}:\\d{2}|\\d{1,2}\\s*[點時])[^。；;？?\\n]){0,30}(?:最高|峰值|高峰|最大)",
+        "(?:最高|峰值|高峰|最大)(?:(?!\\d{1,2}:\\d{2}|\\d{1,2}\\s*[點時])[^。；;？?\\n]){0,30}(?:(?<![\\d:])0?19:00(?!\\d)|(?<![\\d.:])19\\s*[點時](?!\\d))"
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -2959,49 +2963,50 @@
   {
     "id": 68,
     "category": "direct_answer",
-    "query": "忠明站 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5 哪個小時最低？",
+    "query": "忠明站 2026-09-21 10:00 至 2026-09-21 15:00 的 PM2.5 哪個小時最低？",
     "target_stations": [
       "忠明"
     ],
     "pollutant": "pm2_5",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-09-21 10:00",
+    "time_end": "2026-09-21 15:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "column": "pm2_5",
       "station": "忠明",
-      "n_points": 5,
-      "start_time": "2026-03-01 08:00",
-      "start_value": 8.0,
-      "end_time": "2026-03-01 12:00",
-      "end_value": 7.0,
-      "net_delta": -1.0,
+      "n_points": 6,
+      "start_time": "2026-09-21 10:00",
+      "start_value": 19.0,
+      "end_time": "2026-09-21 15:00",
+      "end_value": 11.0,
+      "net_delta": -8.0,
       "direction": "下降",
-      "mean": 6.6,
-      "min": 5.0,
-      "max": 8.0,
+      "mean": 11.8333,
+      "min": 6.0,
+      "max": 19.0,
       "key_values": [
-        5.0
+        6.0
       ],
       "supporting_values": [
-        8.0,
+        19.0,
         6.0,
-        5.0,
-        7.0,
-        7.0,
-        -1.0,
-        1.0,
-        6.6,
-        5.0,
-        -12.5,
-        12.5
+        11.0,
+        12.0,
+        12.0,
+        11.0,
+        -8.0,
+        8.0,
+        11.8333,
+        6.0,
+        -42.11,
+        42.11
       ],
       "answer_type": "low_time",
-      "short_answer": "10:00",
+      "short_answer": "11:00",
       "short_answer_patterns": [
-        "(?:(?<![\\d:])0?10:00(?!\\d)|(?<![\\d.:])10\\s*[點時](?!\\d))(?:(?!\\d{1,2}:\\d{2}|\\d{1,2}\\s*[點時])[^。；;？?\\n]){0,30}(?:最低|最小|低點|谷值)",
-        "(?:最低|最小|低點|谷值)(?:(?!\\d{1,2}:\\d{2}|\\d{1,2}\\s*[點時])[^。；;？?\\n]){0,30}(?:(?<![\\d:])0?10:00(?!\\d)|(?<![\\d.:])10\\s*[點時](?!\\d))"
+        "(?:(?<![\\d:])0?11:00(?!\\d)|(?<![\\d.:])11\\s*[點時](?!\\d))(?:(?!\\d{1,2}:\\d{2}|\\d{1,2}\\s*[點時])[^。；;？?\\n]){0,30}(?:最低|最小|低點|谷值)",
+        "(?:最低|最小|低點|谷值)(?:(?!\\d{1,2}:\\d{2}|\\d{1,2}\\s*[點時])[^。；;？?\\n]){0,30}(?:(?<![\\d:])0?11:00(?!\\d)|(?<![\\d.:])11\\s*[點時](?!\\d))"
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -3010,14 +3015,14 @@
   {
     "id": 69,
     "category": "direct_answer",
-    "query": "西屯與忠明 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5，哪一站比較高？",
+    "query": "西屯與忠明 2026-04-06 18:00 至 2026-04-06 22:00 的 PM2.5，哪一站比較高？",
     "target_stations": [
       "西屯",
       "忠明"
     ],
     "pollutant": "pm2_5",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-04-06 18:00",
+    "time_end": "2026-04-06 22:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
@@ -3026,37 +3031,37 @@
       "ranking": [
         {
           "station": "西屯",
-          "mean": 7.0,
-          "max": 10.0,
-          "min": 4.0
+          "mean": 15.4,
+          "max": 19.0,
+          "min": 11.0
         },
         {
           "station": "忠明",
-          "mean": 6.6,
-          "max": 8.0,
-          "min": 5.0
+          "mean": 14.6,
+          "max": 19.0,
+          "min": 10.0
         }
       ],
-      "max_mean_diff": 0.4,
+      "max_mean_diff": 0.8,
       "key_values": [
-        7.0,
-        6.6
+        15.4,
+        14.6
       ],
       "supporting_values": [
         5.0,
-        4.0,
-        7.0,
+        19.0,
+        16.0,
+        18.0,
+        11.0,
+        13.0,
+        15.4,
+        15.0,
+        19.0,
+        18.0,
         10.0,
-        7.0,
-        7.0,
-        7.0,
-        8.0,
-        6.0,
-        5.0,
-        7.0,
-        7.0,
-        6.6,
-        0.4
+        11.0,
+        14.6,
+        0.8
       ],
       "answer_type": "higher_station",
       "short_answer": "西屯",
@@ -3074,14 +3079,14 @@
   {
     "id": 70,
     "category": "direct_answer",
-    "query": "楠梓與左營 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5，哪一站比較高？",
+    "query": "楠梓與左營 2026-07-14 08:00 至 2026-07-14 12:00 的 PM2.5，哪一站比較高？",
     "target_stations": [
       "楠梓",
       "左營"
     ],
     "pollutant": "pm2_5",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-07-14 08:00",
+    "time_end": "2026-07-14 12:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
@@ -3090,37 +3095,37 @@
       "ranking": [
         {
           "station": "楠梓",
-          "mean": 14.8,
-          "max": 17.0,
-          "min": 12.0
+          "mean": 6.8,
+          "max": 9.0,
+          "min": 5.0
         },
         {
           "station": "左營",
-          "mean": 13.4,
-          "max": 18.0,
-          "min": 10.0
+          "mean": 6.6,
+          "max": 9.0,
+          "min": 5.0
         }
       ],
-      "max_mean_diff": 1.4,
+      "max_mean_diff": 0.2,
       "key_values": [
-        14.8,
-        13.4
+        6.8,
+        6.6
       ],
       "supporting_values": [
         5.0,
-        13.0,
-        17.0,
-        16.0,
-        16.0,
-        12.0,
-        14.8,
-        14.0,
-        18.0,
-        10.0,
-        12.0,
-        13.0,
-        13.4,
-        1.4
+        5.0,
+        5.0,
+        6.0,
+        9.0,
+        9.0,
+        6.8,
+        9.0,
+        6.0,
+        5.0,
+        6.0,
+        7.0,
+        6.6,
+        0.2
       ],
       "answer_type": "higher_station",
       "short_answer": "楠梓",
@@ -3138,14 +3143,14 @@
   {
     "id": 71,
     "category": "direct_answer",
-    "query": "板橋與萬華 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5，哪一站比較低？",
+    "query": "板橋與萬華 2026-02-22 11:00 至 2026-02-22 15:00 的 PM2.5，哪一站比較低？",
     "target_stations": [
       "板橋",
       "萬華"
     ],
     "pollutant": "pm2_5",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-02-22 11:00",
+    "time_end": "2026-02-22 15:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
@@ -3154,37 +3159,37 @@
       "ranking": [
         {
           "station": "板橋",
-          "mean": 4.0,
-          "max": 6.0,
-          "min": 3.0
+          "mean": 23.8,
+          "max": 31.0,
+          "min": 20.0
         },
         {
           "station": "萬華",
-          "mean": 3.0,
-          "max": 4.0,
-          "min": 2.0
+          "mean": 22.6,
+          "max": 27.0,
+          "min": 14.0
         }
       ],
-      "max_mean_diff": 1.0,
+      "max_mean_diff": 1.2,
       "key_values": [
-        4.0,
-        3.0
+        23.8,
+        22.6
       ],
       "supporting_values": [
         5.0,
-        6.0,
-        4.0,
-        3.0,
-        4.0,
-        3.0,
-        4.0,
-        4.0,
-        3.0,
-        2.0,
-        2.0,
-        4.0,
-        3.0,
-        1.0
+        26.0,
+        20.0,
+        21.0,
+        31.0,
+        21.0,
+        23.8,
+        26.0,
+        25.0,
+        21.0,
+        27.0,
+        14.0,
+        22.6,
+        1.2
       ],
       "answer_type": "lower_station",
       "short_answer": "萬華",
@@ -3202,15 +3207,15 @@
   {
     "id": 72,
     "category": "direct_answer",
-    "query": "嘉義、朴子、新港三站 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5，哪一站最高？",
+    "query": "嘉義、朴子、新港三站 2026-10-17 09:00 至 2026-10-17 13:00 的 PM2.5，哪一站最高？",
     "target_stations": [
       "嘉義",
       "朴子",
       "新港"
     ],
     "pollutant": "pm2_5",
-    "time_start": "2026-03-01 08:00",
-    "time_end": "2026-03-01 12:00",
+    "time_start": "2026-10-17 09:00",
+    "time_end": "2026-10-17 13:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
@@ -3219,50 +3224,50 @@
       "ranking": [
         {
           "station": "嘉義",
-          "mean": 18.0,
-          "max": 24.0,
-          "min": 13.0
+          "mean": 23.4,
+          "max": 35.0,
+          "min": 18.0
         },
         {
           "station": "新港",
-          "mean": 14.4,
-          "max": 18.0,
-          "min": 12.0
+          "mean": 21.8,
+          "max": 25.0,
+          "min": 18.0
         },
         {
           "station": "朴子",
-          "mean": 11.8,
-          "max": 14.0,
-          "min": 11.0
+          "mean": 17.0,
+          "max": 26.0,
+          "min": 9.0
         }
       ],
-      "max_mean_diff": 6.2,
+      "max_mean_diff": 6.4,
       "key_values": [
-        18.0,
-        14.4,
-        11.8
+        23.4,
+        21.8,
+        17.0
       ],
       "supporting_values": [
         5.0,
-        24.0,
+        35.0,
+        22.0,
+        21.0,
         18.0,
-        20.0,
-        15.0,
-        13.0,
-        18.0,
-        11.0,
+        21.0,
+        23.4,
+        26.0,
+        17.0,
+        21.0,
+        9.0,
         12.0,
-        11.0,
-        11.0,
-        14.0,
-        11.8,
-        13.0,
-        12.0,
-        16.0,
-        13.0,
+        17.0,
+        25.0,
+        22.0,
+        23.0,
+        21.0,
         18.0,
-        14.4,
-        6.2
+        21.8,
+        6.4
       ],
       "answer_type": "higher_station",
       "short_answer": "嘉義",
@@ -3279,56 +3284,56 @@
   {
     "id": 73,
     "category": "direct_answer",
-    "query": "西屯站 2026-03-01 10:00 的 AQI 屬於哪個等級？",
+    "query": "西屯站 2026-01-12 10:00 的 AQI 屬於哪個等級？",
     "target_stations": [
       "西屯"
     ],
     "pollutant": "aqi",
-    "time_start": "2026-03-01 10:00",
-    "time_end": "2026-03-01 10:00",
+    "time_start": "2026-01-12 10:00",
+    "time_end": "2026-01-12 10:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "station": "西屯",
-      "time": "2026-03-01 10:00",
+      "time": "2026-01-12 10:00",
       "key_columns": [
         "aqi"
       ],
-      "aqi": 31.0,
-      "status": "良好",
-      "main_pollutant": null,
+      "aqi": 82.0,
+      "status": "普通",
+      "main_pollutant": "懸浮微粒",
       "values": {
-        "aqi": 31.0,
-        "so2": 1.0,
-        "co": 0.3,
-        "o3": 14.0,
-        "o3_8hr": 15.0,
-        "pm10": 9.0,
-        "pm2_5": 10.0,
-        "no2": 11.0,
-        "wind_speed": 0.5,
-        "wind_direction": 351.0
+        "aqi": 82.0,
+        "so2": 2.3,
+        "co": 0.87,
+        "o3": 3.0,
+        "o3_8hr": 8.0,
+        "pm10": 73.0,
+        "pm2_5": 32.0,
+        "no2": 46.0,
+        "wind_speed": 1.0,
+        "wind_direction": 199.0
       },
       "data_missing": false,
       "key_values": [
-        31.0
+        82.0
       ],
       "supporting_values": [
-        31.0,
+        82.0,
+        2.3,
+        0.87,
+        3.0,
+        8.0,
+        73.0,
+        32.0,
+        46.0,
         1.0,
-        0.3,
-        14.0,
-        15.0,
-        9.0,
-        10.0,
-        11.0,
-        0.5,
-        351.0
+        199.0
       ],
       "answer_type": "aqi_status",
-      "short_answer": "良好",
+      "short_answer": "普通",
       "short_answer_patterns": [
-        "良好"
+        "普通"
       ],
       "source": "aqi_2026_clean.csv"
     },
@@ -3337,51 +3342,51 @@
   {
     "id": 74,
     "category": "direct_answer",
-    "query": "林森站 2026-03-01 10:00 的 AQI 屬於哪個等級？",
+    "query": "林森站 2026-03-09 19:00 的 AQI 屬於哪個等級？",
     "target_stations": [
       "林森"
     ],
     "pollutant": "aqi",
-    "time_start": "2026-03-01 10:00",
-    "time_end": "2026-03-01 10:00",
+    "time_start": "2026-03-09 19:00",
+    "time_end": "2026-03-09 19:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "station": "林森",
-      "time": "2026-03-01 10:00",
+      "time": "2026-03-09 19:00",
       "key_columns": [
         "aqi"
       ],
-      "aqi": 86.0,
+      "aqi": 90.0,
       "status": "普通",
-      "main_pollutant": "細懸浮微粒",
+      "main_pollutant": "懸浮微粒",
       "values": {
-        "aqi": 86.0,
-        "so2": 1.2,
-        "co": 0.65,
-        "o3": 20.0,
-        "o3_8hr": 10.0,
-        "pm10": 39.0,
-        "pm2_5": 21.0,
-        "no2": 11.0,
-        "wind_speed": 0.8,
-        "wind_direction": 262.0
+        "aqi": 90.0,
+        "so2": 1.1,
+        "co": 0.54,
+        "o3": 31.0,
+        "o3_8hr": 44.0,
+        "pm10": 64.0,
+        "pm2_5": 20.0,
+        "no2": 17.0,
+        "wind_speed": 1.8,
+        "wind_direction": 53.0
       },
       "data_missing": false,
       "key_values": [
-        86.0
+        90.0
       ],
       "supporting_values": [
-        86.0,
-        1.2,
-        0.65,
+        90.0,
+        1.1,
+        0.54,
+        31.0,
+        44.0,
+        64.0,
         20.0,
-        10.0,
-        39.0,
-        21.0,
-        11.0,
-        0.8,
-        262.0
+        17.0,
+        1.8,
+        53.0
       ],
       "answer_type": "aqi_status",
       "short_answer": "普通",
@@ -3395,58 +3400,57 @@
   {
     "id": 75,
     "category": "direct_answer",
-    "query": "萬華站 2026-03-01 10:00 的主要污染物是什麼？",
+    "query": "萬華站 2026-05-27 15:00 的主要污染物是什麼？",
     "target_stations": [
       "萬華"
     ],
     "pollutant": "aqi",
-    "time_start": "2026-03-01 10:00",
-    "time_end": "2026-03-01 10:00",
+    "time_start": "2026-05-27 15:00",
+    "time_end": "2026-05-27 15:00",
     "is_answerable": true,
     "expected_abstention_reason": null,
     "ground_truth": {
       "station": "萬華",
-      "time": "2026-03-01 10:00",
+      "time": "2026-05-27 15:00",
       "key_columns": [
         "aqi"
       ],
-      "aqi": 52.0,
+      "aqi": 51.0,
       "status": "普通",
-      "main_pollutant": "二氧化氮",
+      "main_pollutant": "懸浮微粒",
       "values": {
-        "aqi": 52.0,
-        "so2": 0.6,
-        "co": 0.3,
-        "o3": 21.0,
-        "o3_8hr": 28.0,
-        "pm10": 5.0,
-        "pm2_5": 2.0,
-        "no2": 23.0,
-        "wind_speed": 1.1,
-        "wind_direction": 49.0
+        "aqi": 51.0,
+        "so2": 1.0,
+        "co": 0.23,
+        "o3": 48.0,
+        "o3_8hr": 38.0,
+        "pm10": 36.0,
+        "pm2_5": 14.0,
+        "no2": 7.0,
+        "wind_speed": 2.9,
+        "wind_direction": 284.0
       },
       "data_missing": false,
       "key_values": [
-        52.0
+        51.0
       ],
       "supporting_values": [
-        52.0,
-        0.6,
-        0.3,
-        21.0,
-        28.0,
-        5.0,
-        2.0,
-        23.0,
-        1.1,
-        49.0
+        51.0,
+        1.0,
+        0.23,
+        48.0,
+        38.0,
+        36.0,
+        14.0,
+        7.0,
+        2.9,
+        284.0
       ],
       "answer_type": "main_pollutant",
-      "short_answer": "二氧化氮",
+      "short_answer": "懸浮微粒",
       "short_answer_patterns": [
-        "二氧化氮",
-        "NO\\s*2",
-        "NO₂"
+        "(?<!細)懸浮微粒",
+        "PM\\s*10"
       ],
       "source": "aqi_2026_clean.csv"
     },

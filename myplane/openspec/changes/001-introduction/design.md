@@ -6,7 +6,7 @@
 - **[I] In Literature**: Categorization into regression forecasters, IoT calibration models, and anomaly detectors.
 - **[J] Judgement**: Black-box ML lack conversational explainability; autonomous multi-agents suffer compound errors.
 - **[K] Keypoint (Contributions)**:
-  1. Reproducible data preparation & 13 conflict isolation.
+  1. Reproducible data preparation & 8 conflict isolation.
   2. Decoupled deterministic analytics & Evidence Guard.
   3. Curated 75-question Taiwan benchmark.
   4. Comparative validation proving zero hallucination.

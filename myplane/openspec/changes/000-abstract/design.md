@@ -7,4 +7,4 @@ The abstract is written as a single dense paragraph in IEEE conference format ad
 - **[C] Cure (Proposed Solution)**: Tool-augmented Evidence Agent decoupling language from arithmetic.
 - **[D] Development (Method)**: Composite key $(SiteId, DataCreationDate)$, dual-layer Evidence Guard, evidence-linked abstention.
 - **[E] Experiments (Evaluation)**: 75-question Taiwan benchmark (60 answerable + 15 abstention cases) across 4 modes.
-- **[F] Findings (Outcomes)**: 970,296 raw rows audited, 13 conflict groups isolated, 100% numerical accuracy and zero hallucination verified.
+- **[F] Findings (Outcomes)**: 979,537 raw rows audited, 8 conflict groups (16 rows) isolated, 100% numerical accuracy (manually reviewed) and zero numerical hallucination verified.

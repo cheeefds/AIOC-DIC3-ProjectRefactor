@@ -28,7 +28,7 @@
 - **[C] Cure (Proposed Solution)**：提出 Tool-augmented Evidence Agent，語言理解與數值運算徹底分離。
 - **[D] Development (Methodology)**：唯一觀測鍵值 `(SiteId, DataCreationDate)`、確定性分析模組與 Evidence Guard 證據連結拒答。
 - **[E] Experiments (Evaluation)**：75 題台灣在地空品測試集（60 題趨勢/比較/解讀/直接回答 + 15 題邊界拒答）。
-- **[F] Findings (Outcomes)**：970,296 筆原始資料清理、隔離 13 組數值衝突；驗證達 100% 數值精確度與零幻覺。
+- **[F] Findings (Outcomes)**：979,537 筆原始資料清理、隔離 8 組（16 筆）數值衝突；驗證達 100% 數值精確度（經人工檢查）與零數值幻覺。
 
 ### 2. Section I: Introduction (G ～ L)
 - **[G] General (現況)**：環境部 AQX_P_488 逐時資料開放；近期多代理系統（如 Neuro-Air）展示多步驟分析可行性。
@@ -62,13 +62,13 @@
 - **[Q] Quality & Quantity**：五項指標（數值正確率、證據忠實度、未引用主張率、限制拒答正確率、直接回答率）。
 - **[R] Related Methods to Compare**：四模式對照（Mode 1: LLM-only, Mode 2: Deterministic Tools, Mode 3: Proposed Agent, Mode 4: LLM + Raw Data 消融對照：與 Mode 3 相同的檢索記錄，但無確定性計算、受限生成與 Evidence Guard）。
 - **[S] Simulation Setup**：75 題固定評測集（60 可回答 + 15 邊界拒答）。
-- **[T] Tuning Parameters**：錯誤分類學分析（缺值、日期邊界、13 組衝突隔離）。
-- **[U] Useful Results**：收錄 Table II 評測績效矩陣，實證 Proposed Agent 在正確率、證據忠實度與拒答率均達 100%，且直接回答率高於確定性樣板（80.0% 對 26.7%）。
+- **[T] Tuning Parameters**：錯誤分類學分析（缺值、日期邊界、8 組衝突隔離）。
+- **[U] Useful Results**：收錄 Table II 評測績效矩陣，實證 Proposed Agent 正確率 100%（經人工檢查；自動評分 98.3%）、證據忠實度 99.9%、拒答率 100%，且直接回答率高於確定性樣板（66.7% 對 26.7%）。
 
 ### 6. Section V: Conclusion (W ～ Z)
 - **[W] What Proposed**：總結結合環境部資料、確定性工具與受限 LLM 的空品證據 Agent。
 - **[X] eXcel**：專精於台灣在地逐時趨勢、測站比較與可稽核來源追溯。
-- **[Y] Yields**：60 萬筆清洗觀測、13 組衝突日誌、75 題評測集、OpenSpec 規格庫。
+- **[Y] Yields**：60 萬筆清洗觀測、8 組衝突日誌、75 題評測集、OpenSpec 規格庫。
 - **[Z] Zen**：恪守證據邊界，為環境資訊系統提供可解釋、可驗證之可信 AI 典範。
 
 ---

@@ -48,7 +48,7 @@ Living design document for the Proposal and implementation phases. Decisions mar
 評估指標將包括回答正確率、數值正確率、AQI 等級判定正確率、來源引用正確率、拒答正確率，以及資料衝突偵測率。此設計可檢驗系統是否不僅「能回答」，更能判斷「何時不應回答」。
 
 #### Findings（Expected Outcomes）
-目前 Proposal 階段尚未進行 Agent 實驗，因此所有成效均標註為待驗證。現階段已完成 2026/1/1 至 2026/10/29 共 970,296 筆原始資料清理，保留 606,137 筆獨立觀測，並隔離 13 組數值衝突。
+目前 Proposal 階段尚未進行 Agent 實驗，因此所有成效均標註為待驗證。現階段已完成 2026/1/1 至 2026/10/29 共 979,537 筆原始資料清理，保留 610,762 筆獨立觀測，並隔離 8 組數值衝突。
 
 這些前置成果顯示，台灣逐時空品資料確實存在重複、缺漏、時間對齊與數值不一致等實務問題；若未建立確定性驗證與拒答機制，LLM 可能將不完整或衝突資料轉化為看似合理但錯誤的回答。本研究預期，相較於 LLM-only 與 Deterministic Tools Only，本 Agent 能在維持可用性的同時，提高數值正確性、來源可追溯性與拒答可靠性。
 
@@ -81,8 +81,8 @@ Users need to interpret air-quality observations by place and time, understand w
 - Taiwan Ministry of Environment historical AQI dataset **AQX_P_488**: <https://data.moenv.gov.tw/dataset/detail/aqx_p_488>
 - Data fields include station/county, AQI/status, pollutant concentrations, wind, `DataCreationDate`, coordinates, and `SiteId`.
 - Current download window: **2026-01-01 00:00 to 2026-10-29 16:00**. This does not constitute a complete year.
-- Current local files: 10 monthly/current CSV archives, 970,296 raw rows and 88 distinct station IDs across the period.
-- Cleanup produced **606,137 unique station-time observations**. It merged localized duplicate rows, normalized missing sentinels to empty cells, recovered four absent `SiteId` values only where county plus exact coordinates uniquely mapped to one known ID, and excluded 13 conflicting station-time keys (26 source variants).
+- Current local files: 10 monthly/current CSV archives, 979,537 raw rows and 88 distinct station IDs across the period.
+- Cleanup produced **610,762 unique station-time observations**. It merged localized duplicate rows, normalized missing sentinels to empty cells, recovered four absent `SiteId` values only where county plus exact coordinates uniquely mapped to one known ID, and excluded 8 conflicting station-time keys (16 source variants).
 - Detailed file-level counts and MD5 checksums: `data/processed/cleaning_report.md`. The excluded variants and disagreement fields: `data/processed/aqi_2026_conflicts.csv`.
 - Cleaning implementation: `scripts/clean_aqi_data.py`. Raw and generated CSVs are local artifacts excluded from Git because of their size; the source archives can be downloaded again from MOENV and processed with the checked-in script.
 
