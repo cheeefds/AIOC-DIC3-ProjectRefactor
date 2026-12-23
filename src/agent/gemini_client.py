@@ -148,6 +148,26 @@ def parse_retry_delay(error_body: str) -> Optional[float]:
     return None
 
 
+
+def extract_response_text(resp_json: Dict[str, Any]) -> Optional[str]:
+    """Return the full text of the first candidate, or None if it is unusable.
+
+    Gemini may split one answer across several parts, so all text parts are joined
+    (thought parts are skipped). An answer that did not finish normally, for example
+    one cut off at the token limit, is rejected so the caller can fall back.
+    """
+    candidates = resp_json.get("candidates") or []
+    if not candidates:
+        return None
+    cand = candidates[0]
+    finish = cand.get("finishReason")
+    if finish and finish != "STOP":
+        print(f"[GeminiClient] answer not finished (finishReason={finish}); using deterministic template instead")
+        return None
+    parts = (cand.get("content") or {}).get("parts") or []
+    text = "".join(p.get("text", "") for p in parts if not p.get("thought"))
+    return text or None
+
 class GeminiClient:
     """Client for Google AI Studio Gemini API."""
 
@@ -236,11 +256,7 @@ class GeminiClient:
                         total_tokens = resp_json.get("usageMetadata", {}).get("totalTokenCount")
                         if isinstance(total_tokens, int):
                             self.rate_limiter.record_usage(entry, total_tokens)
-                        candidates = resp_json.get("candidates", [])
-                        if candidates:
-                            parts = candidates[0].get("content", {}).get("parts", [])
-                            if parts:
-                                return parts[0].get("text", "")
+                        return extract_response_text(resp_json)
                 return None
             except urllib.error.HTTPError as e:
                 err_msg = e.read().decode("utf-8", errors="replace")

@@ -30,6 +30,8 @@ class AgentResponse:
     abstention_reason: Optional[str]
     evidence_guard: Optional[EvidenceGuardResult]
     trace: List[str] = field(default_factory=list)
+    # Who wrote final_text: "gemini", "template", "template_fallback"; None for fixed abstention messages
+    generation: Optional[str] = None
 
 class TaiwanAQIEvidenceAgent:
     """Tool-augmented Evidence Agent for Taiwan Air Quality Q&A."""
@@ -149,6 +151,7 @@ class TaiwanAQIEvidenceAgent:
                     verified_numbers.add(float(val))
 
         # Step 6: Deterministic Analytics & Formatting based on Intent
+        gen_meta: Dict[str, str] = {"generation": "template"}
         baseline_res = None
         if plan.baseline_requested or plan.intent == "trend":
             baseline_res = calculate_persistence_baseline(retrieval.records, plan.pollutant)
@@ -179,7 +182,7 @@ class TaiwanAQIEvidenceAgent:
                     verified_numbers.add(abs(round(trend_res.pct_change, 1)))
             draft_text = format_trend_response(
                 trend_res, retrieval, baseline_res,
-                gemini_client=self.gemini_client, query=query
+                gemini_client=self.gemini_client, query=query, meta=gen_meta
             )
 
         elif plan.intent == "comparison":
@@ -196,7 +199,7 @@ class TaiwanAQIEvidenceAgent:
             verified_numbers.add(comp_res.max_diff)
             draft_text = format_comparison_response(
                 comp_res, retrieval,
-                gemini_client=self.gemini_client, query=query
+                gemini_client=self.gemini_client, query=query, meta=gen_meta
             )
 
         else: # Interpretation
@@ -219,7 +222,7 @@ class TaiwanAQIEvidenceAgent:
                 verified_numbers.add(float(si))
             draft_text = format_interpretation_response(
                 retrieval.records, verif_res, retrieval,
-                gemini_client=self.gemini_client, query=query
+                gemini_client=self.gemini_client, query=query, meta=gen_meta
             )
 
         # Step 7: Evidence Guard Verification
@@ -228,6 +231,7 @@ class TaiwanAQIEvidenceAgent:
             known_numeric_values=verified_numbers,
             known_site_ids=set(site_ids)
         )
+        trace.append(f"Text generation: {gen_meta['generation']}")
         trace.append(f"Evidence Guard checked: fidelity={guard_res.provenance_fidelity}, unsupported_count={guard_res.unsupported_numbers_count}")
 
         return AgentResponse(
@@ -238,5 +242,6 @@ class TaiwanAQIEvidenceAgent:
             is_abstention=False,
             abstention_reason=None,
             evidence_guard=guard_res,
-            trace=trace
+            trace=trace,
+            generation=gen_meta["generation"]
         )

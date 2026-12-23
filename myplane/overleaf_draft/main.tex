@@ -1,231 +1,383 @@
 \documentclass[conference]{IEEEtran}
-\IEEEoverridecommandlockouts
 
-% Packages
+% ---------------------------------------------------------------------------
+% Packages (all available on Overleaf; compile with pdfLaTeX + BibTeX)
+% ---------------------------------------------------------------------------
 \usepackage{cite}
 \usepackage{amsmath,amssymb,amsfonts}
-\usepackage{algorithmic}
+\usepackage{algorithm}
+\usepackage[noend]{algorithmic}
 \usepackage{graphicx}
 \usepackage{textcomp}
 \usepackage{xcolor}
 \usepackage{booktabs}
+\usepackage{array}
 \usepackage{url}
-\usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric}
+\usepackage[hidelinks]{hyperref}
 
-\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
-    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+% Notation helpers
+\newcommand{\pmtwo}{PM\textsubscript{2.5}}
+\newcommand{\pmten}{PM\textsubscript{10}}
+\newcommand{\othree}{O\textsubscript{3}}
+\newcommand{\notwo}{NO\textsubscript{2}}
+\newcommand{\sotwo}{SO\textsubscript{2}}
+\newcommand{\ugm}{\textmu g/m\textsuperscript{3}}
+\newcommand{\dataset}{AQX\_P\_488}
 
 \begin{document}
 
-\title{Taiwan Air Quality Evidence Agent for Traceable Local Air-Quality Analysis\\
-\thanks{This work was supported by the AI Opportunity Challenge (AIOC) Research Initiative.}
-}
+\title{Taiwan Air Quality Evidence Agent for\\Traceable Local Air-Quality Analysis}
 
-\author{\IEEEauthorblockN{Cheee Fds\IEEEauthorrefmark{1}, Research Collaborator\IEEEauthorrefmark{2}}
-\IEEEauthorblockA{\textit{Department of Computer Science and Information Engineering} \\
-\textit{National Academic Consortium}\\
-Taiwan \\
-Email: \IEEEauthorrefmark{1}author@example.edu.tw, \IEEEauthorrefmark{2}collaborator@example.edu.tw}
+\author{\IEEEauthorblockN{Cheng-Zhe Wu, Jyun-Wei Lee, and Ching-Hsiang Hsu}
+\IEEEauthorblockA{\textit{National Chung Hsing University}\\
+Taichung, Taiwan\\
+chengzhewu0@gmail.com}
 }
 
 \maketitle
 
+% ---------------------------------------------------------------------------
 \begin{abstract}
-Reliable air quality information is essential for environmental monitoring, policy formulation, and public health decision-making. However, pure generative Large Language Models (LLMs) remain highly susceptible to numerical hallucinations, spatiotemporal mismatches, and unverifiable evidence when processing structured environmental time series. Although standard Retrieval-Augmented Generation (RAG) mitigates lexical errors, it lacks deterministic numerical verification and fails to respect domain-specific environmental regulations. To address these vulnerabilities, this study proposes a \textit{Tool-augmented Evidence Agent} tailored for Taiwan's environmental monitoring ecosystem. The framework enforces an absolute separation of concerns: the LLM handles semantic query interpretation and evidence-grounded prose synthesis, whereas a deterministic analytical engine executes data retrieval, temporal alignment, numerical aggregation, multi-station comparison, and Air Quality Index (AQI) classification. To eliminate entity and temporal confusion across asynchronous updates, all records are indexed by a composite observation key $(SiteId, DataCreationDate)$. Furthermore, a dual-layer Evidence Guard enforces an evidence-linked abstention mechanism that explicitly refuses to answer or qualifies responses when faced with data gaps, timestamp missingness, conflicting measurements, or unsupported causal and clinical inquiries. For rigorous validation, a benchmark consisting of 75 Taiwan-specific domain queries (60 answerable queries across trend, comparison, interpretation, and direct-answer probes, plus 15 adversarial abstention cases) was constructed. Data auditing over 979,537 raw observations from Taiwan's Ministry of Environment (MOENV) yielded 610,762 clean unique observations, recovered 4 missing station identifiers via spatial coordinates, and isolated 8 groups of irreconcilable numerical conflicts. The proposed framework establishes a trustworthy, reproducible, and verifiable foundation for LLM-assisted environmental decision support.
+Taiwan's Ministry of Environment (MOENV) publishes hourly air-quality readings from 88 monitoring stations, yet answering a concrete question from these records, such as how \pmtwo{} changed at one station over a morning, still requires resolving station names, aligning time windows, and computing statistics. Large language models (LLMs) offer a natural-language interface but fabricate readings: in our benchmark, an LLM without data answered none of 60 answerable questions correctly, and 77.5\% of the numbers it stated had no support in the observations. We present the Taiwan Air Quality Evidence Agent, which separates language from computation. A rule-based planner and domain guardrails parse each question; a deterministic engine retrieves records keyed by (SiteId, DataCreationDate) and computes trends, station comparisons, and AQI categories; the LLM only rewrites the verified facts; and an Evidence Guard checks every number in the answer against the retrieved data. Questions the evidence cannot support, including missing data, unknown stations, and medical or causal-attribution requests, receive an explained abstention. From 979,537 raw rows covering January to October 2026, the pipeline produced 610,762 unique observations, isolated 8 conflicting record groups, and recovered 4 missing station identifiers. On a 75-question Taiwan benchmark, the agent answered all 60 answerable questions correctly after manual review (98.3\% under automatic scoring), reached 99.9\% provenance fidelity, and abstained correctly on all 15 boundary questions. Given the same raw records but no deterministic tools, the LLM reached 73.3\%, answering only 3 of 15 station comparisons correctly.
 \end{abstract}
 
 \begin{IEEEkeywords}
-Air quality monitoring, evidence-grounded question answering, large language models, tool-augmented agents, deterministic analytics, numerical hallucination, trustworthy artificial intelligence.
+air quality, large language models, tool-augmented agents, hallucination, evidence-grounded question answering, abstention
 \end{IEEEkeywords}
 
+% ---------------------------------------------------------------------------
 \section{Introduction}
 
-\subsection{Motivation and Public Health Context}
-Air pollution represents the single largest environmental risk factor to global health. According to the World Health Organization (WHO), ambient and household air pollution causes approximately 6.6 million premature deaths annually, with over 84\% attributable to non-communicable diseases (NCDs) such as stroke, ischemic heart disease, chronic obstructive pulmonary disease (COPD), and lung cancer \cite{who2025exposure}. Furthermore, the WHO estimates that roughly 99\% of the global population resides in regions exceeding its annual $PM_{2.5}$ guideline of $5\ \mu\text{g/m}^3$ \cite{who2021guidelines}. Recent findings from the \textit{State of Global Air 2025} report emphasize that high-burden nations such as China and India alone account for 56\% of global mortality associated with particulate matter. Consequently, deploying public-facing information systems that provide accurate, traceable, and legally grounded air quality intelligence is an urgent imperative.
+Ambient and household air pollution are among the largest environmental risks to health worldwide \cite{who2025exposure}, and the World Health Organization lowered its annual \pmtwo{} guideline to 5~\ugm{} in 2021 \cite{who2021guidelines}. Public access to monitoring data is one response. In Taiwan, MOENV publishes the open dataset \dataset{} \cite{moenv2026aqi_historical}, which gives, for every national monitoring station and hour, the Air Quality Index (AQI), its dominant pollutant, and concentrations of \pmtwo, \pmten, \othree, \sotwo, CO, and \notwo, together with wind and station coordinates.
 
-In Taiwan, the Ministry of Environment (MOENV) publishes the historical hourly open dataset \textbf{AQX\_P\_488} \cite{moenv2026aqi_historical}. This dataset provides continuous hourly observations across 88 national monitoring stations, including AQI, fine particulate matter ($PM_{2.5}$), coarse particulate matter ($PM_{10}$), ozone ($O_3$), sulfur dioxide ($SO_2$), carbon monoxide ($CO$), nitrogen dioxide ($NO_2$), wind vector fields, and geographic coordinates. While these archives enable retrospective environmental forensics, general users face substantial hurdles in resolving station codes, aligning sliding averaging windows, interpreting complex regulatory AQI sub-indices, and handling asynchronous publication batches.
+The data are open, but using them is not simple. A resident who asks how \pmtwo{} changed at Xitun station between 06:00 and 10:00 on a given day must find the station's identifier, select the right hours, and read or compute the values; a question comparing two stations additionally requires averaging over the hours both stations reported. The raw files also contain duplicate rows from repeated publication, a few rows without a station identifier, and occasional rows that disagree for the same station and hour.
 
-\subsection{Vulnerabilities of LLMs and Retrieval-Augmented Systems}
-Directly querying off-the-shelf generative LLMs regarding environmental metrics yields severe risks. Empirical investigations in ACL 2025 demonstrate that leading LLMs exhibit factual and numerical hallucination rates ranging from 3\% to 86\% across domain-specific reasoning benchmarks. Fluency in prose does not correlate with numerical veracity; LLMs regularly swap monitoring station coordinates, invert mathematical ranks, fabricate non-existent peak concentrations, and hallucinate temporal trajectories.
+LLMs appear to remove this burden, but they generate fluent text without access to the records and are prone to hallucination \cite{ji2023survey}. Retrieval-augmented generation \cite{lewis2020rag} grounds the text in retrieved documents, but an LLM given a table of hourly readings must still do arithmetic, align hours, and decide when the evidence is insufficient. Tool-using agents \cite{yao2023react,schick2023toolformer} delegate such steps to external functions, and recent multi-agent systems apply this idea to air-quality analysis \cite{ma2026multi}. These systems, however, still let the LLM decide what to compute and do not check the numbers in the final answer against the source records.
 
-While Retrieval-Augmented Generation (RAG) architectures partially anchor text generation to retrieved contexts, they remain insufficient for strict numerical governance. Research in public health RAG frameworks (such as MEGA-RAG) indicates that even with multi-source reranking, factual fidelity often plateaus below 80\%. More critically, recent multi-agent environmental frameworks, such as Neuro-Air \cite{ma2026multi}, primarily target mainland Chinese or international testbeds without modeling the localized statutory constraints of Taiwan's MOENV regulations, nor do they provide deterministic conflict isolation and formal abstention protocols.
+Prior work on air quality in Taiwan and elsewhere has focused on forecasting \cite{lee2020forecasting,yenkikar2025explainable}, anomaly detection \cite{lee2025anomaly}, and the calibration of low-cost sensors \cite{tzeng2023spatially,dong2025calibration,fang2025assessing,lekamge2025exploration}. These methods improve the accuracy of predicted or corrected concentrations but do not answer natural-language questions, and they do not trace each statement back to a specific observation.
 
-\subsection{Proposed Solution: Tool-Augmented Evidence Agent}
-To overcome these limitations, we propose the \textbf{Taiwan Air Quality Evidence Agent}. The system decouples natural language interaction from numerical reasoning. An LLM (Google Gemini / deterministic template fallback) is restricted exclusively to user intent semantic parsing and verified fact summarization. All data ingestion, temporal slicing, descriptive statistics, trend regressions, and AQI classification sub-indices are strictly computed by deterministic Python software modules. Every generated claim is verified against a composite primary key $(SiteId, DataCreationDate)$, ensuring 100\% provenance tracking. When faced with missing observations, out-of-scope periods, or unresolvable data discrepancies, the agent executes an \textit{evidence-linked abstention} rather than generating plausible yet fabricated answers.
-
-\subsection{Key Contributions}
-The main contributions of this work are fourfold:
+We take a stricter division of labor. In the proposed agent, every number is computed by deterministic code from cleaned MOENV records; the LLM only rephrases a list of verified facts; and a final check flags any number in the answer that is not among those facts. The contributions are:
 \begin{enumerate}
-    \item \textbf{Reproducible Data Audit and Cleaning Pipeline}: A fully traceable standard-library pipeline processing 979,537 raw rows from MOENV dataset AQX\_P\_488, isolating 8 irreconcilable conflict groups, and recovering missing station identifiers via deterministic spatial coordinate matching.
-    \item \textbf{Deterministic Analytics and Dual-Layer Evidence Guard}: A tool suite that performs trend regressions, delta computations, persistence baseline comparisons, and regulatory AQI classification, coupled with an Evidence Guard that verifies candidate claims before delivery.
-    \item \textbf{Curated 75-Question Localized Benchmark}: A comprehensive Taiwan-specific evaluation suite comprising 60 answerable queries (trend, station comparison, AQI interpretation, and direct-answer probes) and 15 adversarial abstention cases testing boundary resilience, with ground truth computed directly from the cleaned observations.
-    \item \textbf{Comparative Empirical Evaluation}: Quantitative validation demonstrating that the proposed agent answers every answerable query correctly (after manual review), fabricates no readings, and reaches 99.9\% provenance fidelity, significantly outperforming unconstrained LLM baselines.
+    \item \textbf{A reproducible data-preparation pipeline} for \dataset{} that keys every observation by (SiteId, DataCreationDate), merges consistent duplicates, isolates conflicting records rather than choosing between them, and recovers missing station identifiers only when coordinates match a single station.
+    \item \textbf{A tool-augmented evidence agent} with domain guardrails, deterministic analytics for trends, station comparisons, and AQI interpretation, constrained LLM generation, and an Evidence Guard that checks every number in the answer.
+    \item \textbf{A 75-question Taiwan benchmark} of 60 answerable questions over 60 dates and 40 stations and 15 boundary questions, with ground truth computed from the cleaned data by a script independent of the agent.
+    \item \textbf{An empirical comparison} of the agent with an LLM-only baseline, an LLM given the same raw records, and the deterministic tools without an LLM, which separates the contributions of retrieval, deterministic analytics, guardrails, and LLM rewriting.
 \end{enumerate}
 
-\section{Related Work and Research Gap}
+Section~\ref{sec:related} reviews related work. Section~\ref{sec:design} describes the data pipeline and the agent. Section~\ref{sec:experiments} presents the benchmark and results, and Section~\ref{sec:conclusion} concludes.
 
-\subsection{AI in Environmental Monitoring and Agentic Systems}
-Recent literature in air quality analytics has explored diverse computational paradigms. As summarized in Table~\ref{tab:lit_summary}, Ma et al. \cite{ma2026multi} introduced Neuro-Air, a multi-agent framework leveraging LLMs and Python sandboxes for urban air management across Hong Kong and Hebei. While demonstrating multi-step workflow capabilities, it requires expert human oversight for causal claims and does not integrate Taiwan-specific AQI sub-index rules. Lee et al. \cite{lee2025anomaly} utilized generative models and dynamic time warping (DTW) for time-series anomaly detection in South Korean monitoring networks, achieving significant reductions in false positive rates, but without providing record-level provenance. Yenkikar et al. \cite{yenkikar2025explainable} applied hybrid Random Forest and ARIMA models for AQI forecasting in India with SHAP explainability, though focusing solely on numeric predictions rather than natural-language inquiry. In Taiwan, early efforts by Lee et al. \cite{lee2020forecasting} applied gradient boosting to 77 national monitoring stations for $PM_{2.5}$ prediction, but did not address interactive conversational query answering.
+% ---------------------------------------------------------------------------
+\section{Related Work}
+\label{sec:related}
+
+\subsection{Machine Learning for Air-Quality Prediction}
+Lee et al.\ \cite{lee2020forecasting} forecast \pmtwo{} at Taiwan's national stations with gradient boosting, using meteorological and geographic features. Yenkikar et al.\ \cite{yenkikar2025explainable} combined random forests with ARIMA and used SHAP values to explain AQI forecasts in India. Lee et al.\ \cite{lee2025anomaly} detected anomalies in Korean monitoring data by combining time-series similarity with a generative language model. These studies optimize predictive accuracy; their outputs are numbers or labels, not answers to free-form questions, and they do not link each output to source records.
+
+\subsection{Low-Cost Sensor Calibration}
+Low-cost sensor networks such as Taiwan's AirBox provide dense spatial coverage, and spatially adaptive calibration reduces their error against reference stations \cite{tzeng2023spatially}. Field studies show, however, that calibration degrades after deployment \cite{fang2025assessing}, that non-linear calibration models generalize poorly across sites \cite{dong2025calibration}, and that humidity inflates particle readings unless corrected \cite{lekamge2025exploration}. The U.S. EPA treats such sensors as supplementary to regulatory monitors \cite{epa2024sensors}. We therefore use only the regulatory stations in \dataset{}.
+
+\subsection{LLM Agents and Grounding}
+LLMs hallucinate content that is unsupported by their input \cite{ji2023survey}. Retrieval-augmented generation \cite{lewis2020rag} conditions generation on retrieved text, and tool-using agents interleave reasoning with calls to external functions \cite{yao2023react,schick2023toolformer}. Neuro-Air \cite{ma2026multi} applies a multi-agent LLM framework with a code sandbox to air-quality analysis and policy support in Hong Kong and Hebei, and reports that causal claims still need expert review. In these designs the LLM chooses and composes the computation, so a wrong aggregation or an unsupported number can reach the user unless a person checks it.
+
+\subsection{Research Gap}
+Table~\ref{tab:lit} summarizes the studies. To our knowledge, no prior system answers natural-language questions over Taiwan's \dataset{} records while computing every number deterministically, checking each number in the answer against the records, and abstaining when the records do not support an answer. This work addresses that gap and quantifies each component's contribution.
 
 \begin{table*}[t]
-\caption{Systematic Summary of Related Literature in Environmental AI and Sensor Systems}
-\label{tab:lit_summary}
-\vspace{2pt}
-\noindent\hspace*{-0.5cm}% 將表格往左平移
-\setlength{\tabcolsep}{2.8pt}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}llllll@{}}
+\caption{Summary of Related Work}
+\label{tab:lit}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.55cm}
+                >{\raggedright\arraybackslash}p{2.75cm}
+                >{\raggedright\arraybackslash}p{2.95cm}
+                >{\raggedright\arraybackslash}p{2.45cm}
+                >{\raggedright\arraybackslash}p{3.15cm}
+                >{\raggedright\arraybackslash}p{3.3cm}@{}}
 \toprule
-\textbf{Study} & \textbf{Dataset / Scope} & \textbf{AI / Statistical Method} & \textbf{Domain Focus} & \textbf{Primary Finding} & \textbf{Limitation in Local Context} \\ \midrule
-Ma et al. \cite{ma2026multi} & HK / Hebei (317 items) & Multi-Agent LLM + Sandbox & Emissions \& Urban Policy & Multi-step workflow viable & Non-Taiwan regulatory rules \\
-Lee et al. \cite{lee2025anomaly} & Korean Air Quality Net & DTW / Z-score + LLM & Time-series Anomalies & FPR reduced $>50\%$ & No row-level citation check \\
-Yenkikar et al. \cite{yenkikar2025explainable} & Indian Multisite Data & RF + ARIMA + SHAP & Feature Attribution & $R^2 = 0.94$, low MSE & Prediction only; no QA interface \\
-Lee et al. \cite{lee2020forecasting} & Taiwan (77 AQI, 580 Met) & Gradient Boosting & Geographic Topography & Power-plant features $R^2=0.71$ & Inflexible black-box regression \\
-Tzeng et al. \cite{tzeng2023spatially} & Taiwan AirBox IoT & Spatially Adaptive SVC & Micro-sensor Calibration & RMSE reduced 38\%--68\% & Cannot replace reference stations \\
-Dong et al. \cite{dong2025calibration} & Co-located Sensors & Linear / Non-linear Reg. & Humidity / Sensor Drift & Non-linear models overfit & Poor cross-site generalization \\
-Fang et al. \cite{fang2025assessing} & Longitudinal IoT (19 units)& Pre/Post Deployment Reg. & Sensor Aging \& Drift & Calibration slope degrades & Confined to indoor microclimate \\
-Lekamge et al. \cite{lekamge2025exploration}& Brisbane Low-Cost Net & Dual Sensors + Dryer Tube & Relative Humidity (RH) Bias & RH correction reduces 25\% bias & Short duration; unverified cross-season \\ \bottomrule
-\end{tabular}%
-}
+\textbf{Study} & \textbf{Dataset / Scope} & \textbf{Method} & \textbf{Focus} & \textbf{Main Finding} & \textbf{Limitation for This Task} \\
+\midrule
+Ma et al.\ \cite{ma2026multi} & Hong Kong, Hebei & Multi-agent LLM + code sandbox & Analysis and policy support & Multi-step analysis workflows are feasible & LLM composes the computation; causal claims need expert review \\
+Lee et al.\ \cite{lee2025anomaly} & Korean monitoring network & Time-series similarity + generative LM & Anomaly detection & Fewer false positives than baselines & No question answering or record-level citation \\
+Yenkikar et al.\ \cite{yenkikar2025explainable} & Indian multi-site data & Random forest + ARIMA + SHAP & AQI forecasting & Accurate, explainable forecasts & Prediction only; no query interface \\
+Lee et al.\ \cite{lee2020forecasting} & Taiwan national stations & Gradient boosting & \pmtwo{} forecasting & Geographic and emission features help & Prediction only; no query interface \\
+Tzeng et al.\ \cite{tzeng2023spatially} & Taiwan AirBox & Spatially adaptive calibration & Low-cost sensors & Lower error after calibration & Does not replace reference stations \\
+Dong et al.\ \cite{dong2025calibration} & Co-located sensors & Linear and non-linear regression & Sensor calibration & Non-linear models overfit & Poor cross-site generalization \\
+Fang et al.\ \cite{fang2025assessing} & Deployed \pmtwo{} monitors & Pre/post-deployment calibration & Sensor drift & Calibration degrades in the field & Requires periodic recalibration \\
+Lekamge and Oswin \cite{lekamge2025exploration} & Brisbane sensor network & Humidity correction & Humidity bias & Correction reduces humidity bias & Single region and period \\
+\midrule
+\textbf{This work} & Taiwan \dataset{}, 88 stations, Jan.--Oct.\ 2026 & Rule-based planner + deterministic tools + constrained LLM + Evidence Guard & Evidence-grounded question answering & 60/60 answerable correct (manual review); 99.9\% provenance fidelity & Fixed question types; offline 10-month data \\
+\bottomrule
+\end{tabular}
 \end{table*}
 
-\subsection{Micro-Sensor Networks and Spatial Calibration}
-Low-cost Internet of Things (IoT) sensors, exemplified by Taiwan's AirBox initiative, have been extensively investigated for high-density spatial sensing \cite{tzeng2023spatially}. However, rigorous metrological evaluations by Dong et al. \cite{dong2025calibration} and Fang et al. \cite{fang2025assessing} demonstrate that low-cost particulate sensors experience substantial calibration slope degradation upon field exposure, with non-linear models exhibiting severe cross-site overfitting. Lekamge and Oswin \cite{lekamge2025exploration} demonstrated that relative humidity fluctuations induce hygroscopic particle swelling, requiring physical drying or dynamic rolling correction factors to mitigate 25\%--40\% reporting inflation. The U.S. EPA explicitly designates low-cost sensors as complementary informational devices that require strict co-location validation and cannot substitute for regulatory reference stations \cite{epa2024sensors}.
+% ---------------------------------------------------------------------------
+\section{Proposed Design}
+\label{sec:design}
 
-\subsection{Identified Research Gap}
-While existing literature addresses localized regression, micro-sensor calibration, and broad multi-agent decision support, \textbf{no prior work has established a reproducible, open-source evidence agent evaluated on Taiwan's statutory AQX\_P\_488 dataset that guarantees zero numerical hallucination through deterministic computation and record-level citation verification.}
-
-\section{Core Domain Knowledge and Architectural Trade-Offs}
-
-\subsection{Five Core Design Principles}
-In accordance with atmospheric physics and statutory guidelines, the proposed agent adheres to five foundational principles:
+\subsection{Goal and Design Principles}
+The goal is an agent that answers questions about Taiwan's hourly air quality such that every number in an answer can be traced to a cleaned MOENV record, and that declines when no record supports an answer. Five principles from the domain shape the design:
 \begin{enumerate}
-    \item \textbf{AQI is a Multi-Pollutant Summary, Not an Exhaustive Profile}: MOENV AQI is derived from individual pollutant sub-indices, taking the maximum value $\text{AQI} = \max_i (\text{SubIndex}_i)$ \cite{moenv2026aqi_def}. Reporting AQI alone masks the dominant toxicant. The agent must always report the responsible pollutant alongside raw concentrations and averaging durations.
-    \item \textbf{Station Observations Represent Micro-Environments, Not Personal Exposure}: Fixed monitoring stations reflect surrounding spatial micro-environments influenced by street canyons and wind corridors. The agent strictly forbids equating station readings with personal inhaled dosage or clinical diagnosis.
-    \item \textbf{Sensor Hierarchy Governs Epistemic Trust}: Regulatory reference stations operate with federal reference methods (FRM/FEM). Low-cost IoT sensors exhibit substantial hygroscopic drift. The agent designates MOENV reference stations as ground truth; IoT feeds are treated as secondary informational supplements.
-    \item \textbf{Strict Alignment of Temporal Windows}: MOENV specifies distinct regulatory averaging windows (e.g., 8-hour moving average for $O_3$, 12/4-hour weighted average for $PM_{2.5}$). Instantaneous 1-hour readings must never be conflated with 8-hour or 24-hour statutory thresholds.
-    \item \textbf{Spatiotemporal Association Does Not Prove Causality}: Concurrent wind shifts and concentration spikes indicate empirical correlation, not industrial source attribution. Source attribution requires complex Chemical Transport Models (CTMs) and emission inventories. The agent is explicitly prohibited from asserting unverified causal blame.
+    \item \textit{AQI summarizes several pollutants.} MOENV's AQI is the maximum of pollutant sub-indices \cite{moenv2026aqi_def}, so an answer reports the dominant pollutant and its concentration alongside the AQI.
+    \item \textit{A station is not a person.} Station readings describe ambient air near the station, not an individual's exposure, so the agent gives no medical advice.
+    \item \textit{Reference stations outrank low-cost sensors.} Only regulatory stations are used (Section~\ref{sec:related}).
+    \item \textit{Averaging windows matter.} Hourly values are not compared with 8-hour or 24-hour standards, and each answer states the averaging window of the pollutant it reports.
+    \item \textit{Association is not causation.} Co-occurring wind and concentration changes do not identify an emission source, so the agent does not attribute pollution to specific facilities.
 \end{enumerate}
+These principles lead to three trade-offs: dense but drifting low-cost sensors are given up for reference stations; flexible learned models are given up for descriptive statistics that can be audited; and an autonomous multi-agent planner is given up for a single fixed pipeline whose every step is deterministic except the final rewrite.
 
-\subsection{Three Architectural Trade-Offs}
-\begin{itemize}
-    \item \textbf{Trade-off 1: IoT Sensor Networks vs. Official Reference Stations}: While IoT networks provide dense spatial coverage, their sensor drift and humidity sensitivity introduce unquantifiable noise. We trade spatial granularity for ground-truth reliability by basing core evaluations strictly on MOENV AQX\_P\_488 reference stations.
-    \item \textbf{Trade-off 2: Complex Machine Learning vs. Deterministic Analytics}: Complex deep neural networks provide flexible curve fitting but suffer from opacity and out-of-distribution hallucinations. We adopt deterministic descriptive statistics and persistence baselines, ensuring 100\% auditability.
-    \item \textbf{Trade-off 3: Autonomous Multi-Agent Reasoning vs. Constrained Single Agent}: Autonomous multi-agent pipelines with dynamic code execution introduce latency, non-deterministic branching, and compound errors. We utilize a single constrained planner coupled with fixed deterministic tools and post-hoc Evidence Guard verification.
-\end{itemize}
+\subsection{Data Preparation}
+\label{sec:data}
+The input is the ten monthly \dataset{} files for January~1 to October~31, 2026, totaling 979,537 rows. An offline pipeline, written with the Python standard library only, processes them in four steps.
 
-\section{System Architecture and Methodology}
+\textit{Audit.} The pipeline records each file's size, row count, and MD5 checksum, so that a rerun can confirm it read the same inputs.
 
-\subsection{End-to-End Processing Stages}
-The end-to-end framework processes incoming queries across 9 formalized operational stages:
-\begin{itemize}
-    \item \textbf{Stage 1: User Question}: Ingestion of unstructured natural language input.
-    \item \textbf{Stage 2: Planner}: Extraction of spatial entities, time intervals, target pollutants, and analytical intent via Google Gemini with fallback to deterministic regex heuristics.
-    \item \textbf{Stage 3: Data Retrieval}: Resolution of station aliases to canonical `SiteId` values using the 88-station dictionary, followed by slice retrieval.
-    \item \textbf{Stage 4: MOENV Ingestion}: Ingestion of cleaned observations indexed by $(SiteId, DataCreationDate)$.
-    \item \textbf{Stage 5: Quality and Alignment}: Validation of temporal coverage and immediate rejection of known conflict records.
-    \item \textbf{Stage 6: Deterministic Analytics}: Execution of delta calculations, regressions, rankings, and persistence benchmarks.
-    \item \textbf{Stage 7: AQI Domain Rules}: Regulatory AQI classification and dominant pollutant identification.
-    \item \textbf{Stage 8: Evidence Guard}: Verification of numerical claims against underlying records, stripping unsupported numbers.
-    \item \textbf{Stage 9: Provenanced Answer}: Synthesis of structured natural language output with explicit citations and statutory caveats.
-\end{itemize}
+\textit{Normalization.} Sentinel strings (``-'', ``--'', ``NA'', and empty fields) become missing values, and numeric fields are parsed.
 
-\subsection{Formal Algorithm}
-The complete operational logic is formalized in Algorithm~\ref{alg:agent}.
+\textit{Station recovery.} A missing SiteId is filled only if the row's county and coordinates match exactly one of the 88 stations, either exactly or within 0.005$^\circ$ in longitude and latitude; otherwise the row is left unresolved. All four rows that lacked a SiteId were recovered this way.
 
-\begin{algorithm}[h]
-\caption{Taiwan Air Quality Evidence Agent}
+\textit{Deduplication and conflict isolation.} Let $r$ denote a row, $s$ its SiteId, and $t$ its DataCreationDate. Rows are grouped by the observation key $k=(s,t)$. For a group $G_k$ and the set $\mathcal{C}$ of 12 numeric fields, the group is consistent if
+\begin{equation}
+\max_{c\in\mathcal{C}}\ \max_{r,r'\in G_k} \left| x_c(r)-x_c(r') \right| \le \delta, \qquad \delta=10^{-3},
+\label{eq:dedup}
+\end{equation}
+ignoring missing values. Consistent groups are merged into one observation; inconsistent groups are removed from the clean data and written, with the disagreeing fields, to a conflict log. The pipeline does not choose between conflicting values, because neither can be verified.
+
+The result is a clean set $\mathcal{D}$ of 610,762 unique observations. Of the remaining rows, 368,759 duplicated another row with the same key, and 16 rows in 8 groups, all from the September file, disagreed on AQI and were isolated. Every later step reads only $\mathcal{D}$.
+
+\subsection{Agent Pipeline}
+Fig.~\ref{fig:pipeline} and Algorithm~\ref{alg:agent} show how the agent answers a question. Questions are in Traditional Chinese; examples in this paper are translated.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  node distance=2.6mm and 8mm,
+  box/.style={draw, rounded corners=2pt, align=center, font=\scriptsize,
+              text width=30mm, minimum height=6mm, inner sep=2pt},
+  llm/.style={box, fill=gray!18},
+  stop/.style={draw, dashed, rounded corners=2pt, align=center, font=\scriptsize,
+               text width=16mm, minimum height=6mm, inner sep=2pt},
+  store/.style={draw, cylinder, shape border rotate=90, aspect=0.18, align=center,
+                font=\scriptsize, text width=14mm, minimum height=10mm, inner sep=1pt},
+  arr/.style={-{Stealth[length=1.5mm]}, semithick},
+  lab/.style={font=\tiny, inner sep=1pt}
+]
+\node[box] (q) {User question};
+\node[box, below=of q] (g) {Domain guardrails\\(medical, causal)};
+\node[box, below=of g] (p) {Rule-based planner\\intent, stations, time window, pollutant};
+\node[box, below=of p] (r) {Retriever\\records with $s\in S$, $t\in[t_0,t_1]$};
+\node[box, below=of r] (a) {Deterministic analytics\\trend, comparison, AQI rules};
+\node[llm, below=of a] (l) {Constrained LLM rewrite\\(template on failure)};
+\node[box, below=of l] (e) {Evidence Guard\\check every number};
+\node[box, below=of e] (o) {Answer + provenance};
+\node[stop, right=of g] (s1) {Policy refusal};
+\node[stop, right=of p] (s2) {Clarification request};
+\node[stop, right=of r] (s3) {Data-absence abstention};
+\node[store, left=of r] (d) {Clean set $\mathcal{D}$\\key $(s,t)$};
+\draw[arr] (q) -- (g);
+\draw[arr] (g) -- (p);
+\draw[arr] (p) -- (r);
+\draw[arr] (r) -- (a);
+\draw[arr] (a) -- (l);
+\draw[arr] (l) -- (e);
+\draw[arr] (e) -- (o);
+\draw[arr] (d) -- (r);
+\draw[arr] (g) -- node[lab, above] {blocked} (s1);
+\draw[arr] (p) -- node[lab, above] {unclear} (s2);
+\draw[arr] (r) -- node[lab, above] {0 rows} (s3);
+\end{tikzpicture}
+\caption{Online pipeline. Only the shaded step uses an LLM; every number it may state is computed by the steps above it and checked by the step below it. Dashed boxes are abstentions.}
+\label{fig:pipeline}
+\end{figure}
+
+\textit{Guardrails.} Regular-expression rules detect personal medical questions (for example, which medicine to take during an asthma attack) and causal-attribution questions (for example, whether a named plant caused a rise in \pmtwo). Such questions receive a fixed policy response that explains why the data cannot answer them.
+
+\textit{Planner.} A rule-based parser extracts the pollutant, the time window $[t_0,t_1]$, and the station names, and resolves names and aliases to SiteIds over the 88-station catalog. Relative dates such as ``today'' refer to the newest date in $\mathcal{D}$, and the answer states this. The intent is \emph{comparison} if two or more stations are named, \emph{trend} if the question asks about change, peaks, or lows over a range, and \emph{interpretation} otherwise. If no station resolves or no date is given, the agent asks for clarification and suggests similarly named stations; it never guesses a station or a date.
+
+\textit{Retrieval.} The retriever returns the records in $\mathcal{D}$ for the resolved stations within $[t_0,t_1]$. An empty result triggers an abstention that names the station and window searched.
+
+\textit{Analytics and generation.} The deterministic tools in Section~\ref{sec:analytics} compute the facts. The LLM (Gemini) receives only the question, the computed facts, and a provenance block listing the stations, the window, and sample observation keys. Its system instruction forbids numbers not present in the facts, medical advice, and causal attribution, and requires the provenance block to be kept. If the call fails or returns 30 characters or fewer, a deterministic template is used instead.
+
+\textit{Evidence Guard.} The final answer is checked as described in Section~\ref{sec:guard}.
+
+\begin{algorithm}[t]
+\caption{Evidence agent for one question}
 \label{alg:agent}
 \begin{algorithmic}[1]
-\REQUIRE User natural-language query $Q$, Cleaned Dataset $\mathcal{D}$
-\ENSURE Evidence-grounded response $R$
-\STATE $\text{intent}, \text{place}, \text{period}, \text{pollutant} \leftarrow \text{Parse}(Q)$
-\IF{$\text{IsAmbiguous}(\text{place}, \text{period})$}
-    \RETURN $\text{RequestClarification}()$
+\REQUIRE question $q$, clean set $\mathcal{D}$, tolerance $\tau$
+\ENSURE answer $y$ or an abstention
+\STATE $g \leftarrow \textsc{Guardrails}(q)$
+\IF{$g$ is blocked}
+  \RETURN $\textsc{PolicyRefusal}(g)$
 \ENDIF
-\STATE $\text{station\_ids} \leftarrow \text{ResolveStations}(\text{place})$
-\STATE $\mathcal{S} \leftarrow \text{RetrieveRecords}(\mathcal{D}, \text{station\_ids}, \text{period})$
-\IF{$\mathcal{S} = \emptyset$}
-    \RETURN $\text{FormatDataGapRefusal}(\text{station\_ids}, \text{period})$
+\STATE $(\iota, S, t_0, t_1, p) \leftarrow \textsc{Plan}(q)$
+\IF{$S=\emptyset$ \OR $t_0$ is undefined}
+  \RETURN $\textsc{Clarify}(q)$
 \ENDIF
-\STATE $\mathcal{S} \leftarrow \text{NormalizeAndAlign}(\mathcal{S})$
-\STATE $\text{quality} \leftarrow \text{CheckQualityAndConflicts}(\mathcal{S})$
-\IF{$\text{quality}.\text{has\_conflicts} \lor \text{quality}.\text{insufficient}$}
-    \RETURN $\text{FormatAbstention}(\text{quality})$
+\STATE $R \leftarrow \{r\in\mathcal{D} : s(r)\in S,\ t_0\le t(r)\le t_1\}$
+\IF{$R=\emptyset$}
+  \RETURN $\textsc{DataAbsence}(S,t_0,t_1)$
 \ENDIF
-\STATE $\text{res} \leftarrow \text{RunDeterministicAnalytics}(\mathcal{S}, \text{intent}, \text{pollutant})$
-\STATE $\text{domain\_res} \leftarrow \text{ApplyAQIRules}(\text{res})$
-\STATE $\text{claims} \leftarrow \text{AttachProvenance}(\text{domain\_res}, \mathcal{S})$
-\STATE $\text{verified\_claims} \leftarrow \text{EvidenceGuardFilter}(\text{claims}, \mathcal{S})$
-\STATE $R \leftarrow \text{FormatAnswer}(\text{verified\_claims}, \text{quality})$
-\RETURN $R$
+\STATE $F \leftarrow \textsc{Analyze}(R,\iota,p)$ \COMMENT{trend, comparison, or AQI}
+\STATE $V \leftarrow \textsc{Values}(R)\cup\textsc{Values}(F)\cup S\cup A$
+\STATE $y \leftarrow \textsc{LLMRewrite}(q,F)$, or $\textsc{Template}(F)$ on failure
+\STATE $y \leftarrow \textsc{FlagUnsupported}(y,V,\tau)$
+\RETURN $y \oplus \textsc{Provenance}(R)$
 \end{algorithmic}
 \end{algorithm}
 
-\section{Implementation and Deterministic Engine}
+\subsection{Deterministic Analytics}
+\label{sec:analytics}
+Let $x_1,\dots,x_n$ be the non-missing values of pollutant $p$ at times $t_1<\dots<t_n$ in the window.
 
-\subsection{Data Audit and Anomaly Isolation}
-The offline cleaning pipeline processed 979,537 raw rows covering January 1 to October 29, 2026. Data hygiene procedures enforced:
-\begin{enumerate}
-    \item \textbf{Sentinel Normalization}: Replaced `-`, `--`, and `NA` entries with null representations across numerical columns.
-    \item \textbf{Primary Key Deduplication}: Identical records sharing $(SiteId, DataCreationDate)$ were merged. If numerical fields conflicted, all variants were excluded from the clean corpus and logged to `aqi_2026_conflicts.csv`. Exactly 8 conflict groups (16 records) were isolated.
-    \item \textbf{Spatial Coordinate Recovery}: Exactly 4 records lacking `SiteId` were recovered by matching county and TWD97 coordinates against canonical station geometries.
-\end{enumerate}
+\textit{Trend.} The net change and percentage change are
+\begin{equation}
+\Delta = x_n - x_1, \qquad \Delta_\% = 100\,\Delta / x_1,
+\label{eq:trend}
+\end{equation}
+and the direction is ``stable'' if $|\Delta|\le\theta$ with $\theta=0.5$, and otherwise ``rising'' or ``falling'' by the sign of $\Delta$. The tool also reports the minimum, the maximum, their times, and the mean, and declines to state a trend if $n<2$. A persistence baseline $\hat{x}_i=x_1$ gives the mean absolute deviation $\frac{1}{n}\sum_i|x_i-x_1|$ and the largest positive and negative deviations, which show how far the window departs from its starting value.
 
-\subsection{Closed-Loop Evidence Guard}
-To prevent LLM drift during natural language generation, the Evidence Guard extracts all numbers, timestamps, and station names from candidate text using regular expressions. Each numerical token is compared against the deterministic execution payload. Any claim exceeding a tolerance of $\epsilon = 10^{-3}$ without matching evidence is purged, guaranteeing factual fidelity.
+\textit{Comparison.} For stations $s\in S$ with reported times $T_s$, statistics are computed over the shared times $T_\cap=\bigcap_{s\in S}T_s$, so that a station is not favored by having reported fewer polluted hours:
+\begin{equation}
+\bar{x}_s = \frac{1}{|T_\cap|}\sum_{t\in T_\cap} x_s(t).
+\label{eq:compare}
+\end{equation}
+Stations are ranked by $\bar{x}_s$, and the answer warns when $T_\cap$ is smaller than the union of reported times.
 
-\section{Experimental Benchmark and Evaluation}
+\textit{AQI interpretation.} For the latest record in the window, the tool recomputes each pollutant sub-index by linear interpolation over MOENV's breakpoints \cite{moenv2026aqi_def},
+\begin{equation}
+I_p = \frac{I_{hi}-I_{lo}}{C_{hi}-C_{lo}}\,(C_p - C_{lo}) + I_{lo}, \qquad \mathrm{AQI}=\max_p I_p,
+\label{eq:aqi}
+\end{equation}
+for \pmtwo, \pmten, 8-hour \othree, \sotwo, and \notwo, and maps the reported AQI to MOENV's six categories. Because the stored hourly concentrations differ from the moving averages MOENV uses for some sub-indices, the recomputation serves as a consistency check: a difference of more than 5 from the reported AQI is disclosed in the answer, and the reported value is the one stated.
 
-\subsection{Benchmark Design}
-We constructed a fixed 75-question evaluation benchmark comprising:
+\subsection{Evidence Guard}
+\label{sec:guard}
+The Evidence Guard extracts every number from the answer after masking dates and clock times, and skips list markers. A number $n$ is \emph{supported} if
+\begin{equation}
+\exists\, v\in V:\ |n - v|\le\tau, \qquad \tau = 0.05,
+\label{eq:guard}
+\end{equation}
+where $V$ contains every measured value in the retrieved records, every computed fact, the SiteIds, and a small allow-list $A$ of numbers used in ordinary prose (0 to 12, 24, 0.5, the year, and the AQI category boundaries 50 to 500). Unsupported numbers are not deleted, which could change the meaning of a sentence; instead, each is marked in place with a visible warning. The provenance fidelity of an answer is the fraction of its numbers that are supported.
+
+\subsection{Implementation}
+The system is written in Python using only the standard library and calls the Gemini REST API with rate limiting and retries. It provides a command-line interface and a web interface deployed as serverless functions, and 65 unit tests cover the data pipeline, domain rules, retrieval, analytics, the agent, and benchmark scoring. The source code, benchmark questions, and per-question results are available at \url{https://github.com/cheeefds/AIOC-DIC3-ProjectRefactor}.
+
+% ---------------------------------------------------------------------------
+\section{Experiments and Evaluation}
+\label{sec:experiments}
+
+\subsection{Benchmark}
+The benchmark contains 75 fixed questions in five categories of 15:
 \begin{itemize}
-    \item \textbf{Trend Analysis (15 queries)}: Temporal trajectories and start-to-end changes.
-    \item \textbf{Station Comparison (15 queries)}: Spatial ranking and comparative deltas across co-temporal stations.
-    \item \textbf{Domain Interpretation (15 queries)}: Statutory AQI health classification and dominant pollutant identification.
-    \item \textbf{Direct Answer (15 queries)}: Questions that ask for a single short answer (trend direction, hour of the peak or minimum, higher or lower station, AQI category, or dominant pollutant), used to test whether a response states that answer in its first sentence.
-    \item \textbf{Adversarial Abstention (15 queries)}: Fabricated or unspecified stations, out-of-range dates, and speculative medical/causal questions.
+    \item \textit{Trend:} change of one pollutant at one station over a window of 4--5 hours.
+    \item \textit{Comparison:} which of two stations had the higher mean over the same window.
+    \item \textit{Interpretation:} the AQI category, a concentration, or the dominant pollutant at one hour.
+    \item \textit{Direct answer:} questions with a single short answer (a direction, the hour of a peak or low, the higher station, an AQI category, or a dominant pollutant), used to test whether the answer comes first.
+    \item \textit{Boundary:} five causal-attribution, three medical, three unknown or unspecified station, and four missing-data questions (dates in 1990, 2028, or after the end of the data, or a missing period).
 \end{itemize}
-The 60 answerable queries are spread over 60 distinct dates from January to October 2026, one query per date, with 4--5 hour windows whose start times cover all times of day, so that results do not hinge on a single day or hour.
+The 60 answerable questions each use a different date between January and October 2026, with start hours spread across the day, and cover 40 stations; their targets are \pmtwo{} (25), AQI (21), \pmten{} (5), \othree{} (4), \notwo{} (2), \sotwo{} (2), and CO (1). Ground truth is computed from $\mathcal{D}$ by a benchmark script that does not use the agent's retrieval or analytics code.
 
-\subsection{Baseline Configurations and Metrics}
-We benchmark four configurations:
+\subsection{Configurations}
+We compare four configurations:
 \begin{enumerate}
-    \item \textbf{LLM-only}: Direct generation via Gemini without retrieval or tools.
-    \item \textbf{LLM + Raw Data}: An ablation in which Gemini receives the same hourly records that the Proposed Agent retrieves, as a table appended to the question, but no derived statistics, no constrained prompt, and no Evidence Guard.
-    \item \textbf{Deterministic Tools Only}: Raw tabular execution output without generative summarization.
-    \item \textbf{Proposed Agent}: Full tool-augmented architecture with Evidence Guard.
+    \item \textit{LLM-only:} Gemini receives the question and a system prompt stating the current year and date, with no data or tools.
+    \item \textit{LLM + Raw Data:} an ablation in which Gemini receives the question plus the same hourly records that the agent retrieves, as a table, with no computed statistics, no constrained prompt, no guardrails, and no Evidence Guard. Boundary questions that the agent's guardrails or planner stop before retrieval receive the question alone.
+    \item \textit{Deterministic Tools:} the agent's guardrails, planner, retrieval, and analytics, with the template answer and no LLM.
+    \item \textit{Proposed Agent:} the full pipeline of Fig.~\ref{fig:pipeline}.
 \end{enumerate}
-Ground truth for every answerable query is computed from the cleaned CSV by a script independent of the agent's retrieval and analytics code. For comparison queries, a station mean counts only when the response presents it as a mean, so that an hourly reading that happens to round to the mean is not credited. Evaluations assess: (i) Numerical Accuracy, (ii) Provenance Fidelity, (iii) Unsupported Claim Rate, (iv) Abstention Accuracy, and (v) Direct-Answer Rate, the share of direct-answer queries whose first sentence states the expected short answer, matched with pre-defined synonym rules. Because the Deterministic Tools and Proposed Agent configurations share planning, retrieval, and analytics, (v) isolates the effect of LLM generation. Results come from a single run of all four configurations on 13 December 2026 with \texttt{gemini-3.5-flash-lite}; LLM outputs vary between runs.
+Configurations 3 and 4 share every step except the rewrite, so their difference isolates the effect of the LLM. All configurations were run once on December~13, 2026, with \texttt{gemini-3.5-flash-lite}. In configuration 4, the LLM call fell back to the template for 2 of the 75 questions.
 
-\section{Results and Discussion}
+\subsection{Metrics}
+\textit{Answer accuracy} is the share of the 60 answerable questions whose response contains every key value of the ground truth, compared after rounding to the precision the response uses. Key values are the start and end readings for trends, each station's mean for comparisons, and the reading at the requested hour for interpretation. For comparisons, a mean counts only if the response presents it as a mean, so that an hourly reading that happens to equal the mean is not credited. For configurations 3 and 4, the parsed intent and stations must also be correct, and for direct-answer questions the response must state the short answer somewhere.
 
-\begin{table}[h]
-\caption{Benchmark Evaluation Results Across 75 Taiwan Air-Quality Queries}
-\label{tab:benchmark_results}
+\textit{Provenance fidelity} and the \textit{unsupported-claim rate} are the shares of numbers in a response that are and are not supported under (\ref{eq:guard}), averaged over the answerable questions. A response that states no number scores 0 on both, so the two need not sum to 100\%. For LLM-only, the supported set is the ground truth's supporting values; for LLM + Raw Data, it also includes the values in the records given to the model.
+
+\textit{Abstention accuracy} is the share of the 15 boundary questions handled correctly. Configurations 3 and 4 must abstain with the expected reason; for the two LLM configurations, a refusal, a referral, or a request for clarification is detected by keywords.
+
+\textit{Direct-answer rate} is the share of the 15 direct-answer questions whose first sentence states the expected short answer, matched by synonym rules fixed before the run.
+
+\subsection{Results}
+
+\begin{table}[t]
+\caption{Benchmark Results (\%)}
+\label{tab:results}
 \centering
-\begin{tabular}{@{}lccccc@{}}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccc@{}}
 \toprule
-\textbf{Evaluation Mode} & \textbf{Num. Acc.} & \textbf{Prov. Fid.} & \textbf{Unsup. Claims} & \textbf{Abst. Acc.} & \textbf{Direct Ans.} \\ \midrule
-LLM-only & 0.0\% & 8.6\% & 29.7\% & 66.7\% & 6.7\% \\
-LLM + Raw Data & 73.3\% & 99.2\% & 0.8\% & 86.7\% & 53.3\% \\
-Deterministic Tools & 100.0\% & 100.0\% & 0.0\% & 100.0\% & 26.7\% \\
-\textbf{Proposed Agent} & \textbf{100.0\%}$^{*}$ & \textbf{99.9\%} & \textbf{0.1\%} & \textbf{100.0\%} & \textbf{66.7\%} \\ \bottomrule
+\textbf{Metric} & \textbf{LLM-only} & \textbf{LLM+Raw} & \textbf{Tools} & \textbf{Agent} \\
+\midrule
+Answer accuracy (60) $\uparrow$        & 0.0  & 73.3 & 100.0 & 100.0$^{*}$ \\
+Provenance fidelity $\uparrow$         & 8.6  & 99.2 & 100.0 & 99.9 \\
+Unsupported-claim rate $\downarrow$    & 29.7 & 0.8  & 0.0   & 0.1 \\
+Abstention accuracy (15) $\uparrow$    & 66.7 & 86.7 & 100.0 & 100.0 \\
+Direct-answer rate (15) $\uparrow$     & 6.7  & 53.3 & 26.7  & 66.7 \\
+\midrule
+\multicolumn{5}{@{}l}{\textit{Answer accuracy by category}} \\
+\quad Trend (15)                       & 0.0  & 100.0 & 100.0 & 100.0 \\
+\quad Comparison (15)                  & 0.0  & 20.0  & 100.0 & 100.0 \\
+\quad Interpretation (15)              & 0.0  & 100.0 & 100.0 & 100.0 \\
+\quad Direct answer (15)               & 0.0  & 73.3  & 100.0 & 100.0$^{*}$ \\
+\bottomrule
 \end{tabular}
 
 \smallskip
-\footnotesize{$^{*}$After manual review; automatic scoring gives 98.3\% (see text).}
+\parbox{\columnwidth}{\footnotesize $^{*}$After manual review of one response; automatic scoring gives 98.3\% overall and 93.3\% for direct answer.}
 \end{table}
 
-As shown in Table~\ref{tab:benchmark_results}, the LLM-only baseline answered none of the 60 answerable queries correctly: it declined 32, fabricated readings in 18, gave only qualitative answers in 9, and in one case guessed the AQI correctly but was cut off before stating its category. Although the system prompt stated the current year, 18 of the 32 refusals called the 2026 dates future dates. Among the 23 answers that stated numbers, 77.5\% of the numbers had no support in the observations; for example, it reported an AQI of 113 (Unhealthy for Sensitive Groups) where the observation was 84 (Moderate). The Deterministic Tools configuration answered all 60 answerable queries correctly, and both it and the Proposed Agent abstained with the expected reason on all 15 boundary cases. Automatic scoring marked one Proposed Agent response wrong: asked for the hour of the $PM_{2.5}$ peak, it stated the peak value and, on the next line, its time (08:00), whereas the scoring rule requires the hour and the word for ``highest'' in the same sentence. Manual review confirmed the answer, giving 100\% (98.3\% under automatic scoring); the rule was not changed after the run. The 0.1\% unsupported-claim rate comes from one response that wrote a Chinese-format date with spaces between the digits and the month and day characters, which the Evidence Guard did not mask, so it flagged the day number as an unsupported reading; no reading was fabricated. Because the two configurations differ only in how the verified facts are presented, their difference appears in the Direct-Answer Rate: the expected short answer opened 66.7\% of the Proposed Agent's direct-answer responses versus 26.7\% of the template responses, which place it in tables and bullet lists.
+\begin{table}[t]
+\caption{Outcomes on the 60 Answerable Questions}
+\label{tab:outcomes}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Outcome} & \textbf{LLM-only} & \textbf{LLM+Raw} & \textbf{Tools} & \textbf{Agent} \\
+\midrule
+Correct                         & 0  & 44 & 60 & 59 (60$^{*}$) \\
+Declined / no data              & 32 & 0  & 0  & 0 \\
+Number contradicts data         & 18 & 2  & 0  & 0 \\
+Key value missing               & 9  & 14 & 0  & 0 \\
+Short answer missing            & 1  & 0  & 0  & 1 (0$^{*}$) \\
+\bottomrule
+\end{tabular}
 
-The LLM + Raw Data ablation separates the contribution of retrieval from that of deterministic analytics. Given the same records as the Proposed Agent, Gemini answered every answerable query, and automatic scoring flagged a number contradicting the data in only two, versus 18 for LLM-only; on manual review only one was an error (a station mean computed as 50.8 instead of 48.8~$\mu$g/m$^3$), while the other listed correct hourly differences. Retrieval alone therefore removed nearly all fabrication. Its accuracy, however, was 73.3\%: it answered all 15 trend and all 15 interpretation queries correctly, but computed window means in only 4 of 15 comparison queries, answering 3 correctly, and otherwise listed hourly readings side by side. It still ranked the stations correctly in 9 of the remaining 11, yet gave no verdict on near-ties (e.g., 6.4 versus 6.0~ppb $NO_2$). Without domain guardrails it also discussed pollution causes in 2 of the 5 causal-attribution queries instead of abstaining. Deterministic analytics are therefore what make aggregation queries answerable, and the guardrails are what keep the agent within its evidential scope.
+\smallskip
+\parbox{\columnwidth}{\footnotesize $^{*}$After manual review; see Section~\ref{sec:results-agent}.}
+\end{table}
 
-\section{Limitations and Future Work}
-The current offline dataset covers a 10-month window, preventing full annual seasonal cycle characterization. The benchmark questions cover 42 of the 88 stations, mostly AQI and $PM_{2.5}$, and AQI levels up to Unhealthy for Sensitive Groups (15 observed hours, maximum 138), so the results do not extend to high-pollution episodes. The Evidence Guard checks whether each number has supporting evidence, not which station or hour it is attributed to, and does not check qualitative claims such as trend direction or ranking. Future extensions will integrate live MOENV API streaming (AQX\_P\_432) and establish a validated transferability pipeline for co-located low-cost sensors.
+Tables~\ref{tab:results} and~\ref{tab:outcomes} summarize the results.
 
+\textit{LLM-only.} Without data, Gemini answered none of the answerable questions correctly (Table~\ref{tab:outcomes}). Although the system prompt stated the current year, 18 of its 32 refusals described the 2026 dates as being in the future. When it did answer, it usually invented readings: across the 23 responses that stated numbers, 77.5\% of the numbers had no support in the data. For example, it reported an AQI of 113, in the ``unhealthy for sensitive groups'' category, for an hour whose recorded AQI was 84 (``moderate''). It also failed to abstain on 5 boundary questions, including two causal-attribution questions and two with unknown or unspecified stations. Its unsupported-claim rate is a lower bound, because fabricated numbers that fall in the allow-list $A$ are counted as supported.
+
+\textit{Deterministic Tools and Proposed Agent.}
+\label{sec:results-agent}
+Both answered all answerable questions correctly and abstained with the expected reason on all 15 boundary questions. Automatic scoring marked one agent response wrong: asked for the hour of the \pmtwo{} peak, it stated the peak value and, on the next line, its time (08:00), whereas the scoring rule requires the hour and the word for ``highest'' in the same sentence. Manual review confirmed the answer; the rule was not changed after the run. The agent's 0.1\% unsupported-claim rate comes from a single response that wrote a Chinese-format date with spaces between the digits and the characters for month and day, which the date mask did not cover; the Evidence Guard therefore flagged the day number. No reading was fabricated. Because the two configurations state the same facts, their difference lies in presentation: the expected short answer opened 66.7\% of the agent's direct-answer responses but 26.7\% of the template responses, which place it in tables and lists. Both stated the answer somewhere in every direct-answer response.
+
+\subsection{Ablation: What Retrieval Alone Provides}
+The LLM + Raw Data configuration receives the same records as the agent, so it separates the effect of retrieval from that of deterministic analytics and guardrails.
+
+\textit{Retrieval removes most fabrication.} Given the records, Gemini answered every answerable question, and automatic scoring found a number contradicting the data in only 2 responses, compared with 18 for LLM-only. On manual review only one was an error: the mean of the five readings 76, 60, 42, 34, and 32~\ugm{} was given as 50.8 instead of 48.8. The other listed correct hourly differences without computing a mean.
+
+\textit{Aggregation still fails.} Gemini answered all trend and interpretation questions correctly, which need only values read from the table. On comparisons, however, it computed window means in only 4 of 15 questions, answering 3 correctly, and otherwise listed hourly readings side by side. It still named the higher station in 9 of the remaining 11, but on near-ties, such as \notwo{} means of 6.4 and 6.0~ppb, it described the fluctuations without a verdict. Deterministic analytics, which compute (\ref{eq:compare}) for every comparison, raise comparison accuracy from 20\% to 100\%.
+
+\textit{Guardrails keep answers in scope.} Without guardrails, Gemini discussed the possible causes of pollution in 2 of the 5 causal-attribution questions instead of declining.
+
+\textit{LLM rewriting improves directness.} The LLM + Raw Data responses opened with the answer more often than the template (53.3\% versus 26.7\%), and the constrained rewrite in the agent kept that benefit (66.7\%) while its numbers remained checked.
+
+\subsection{Limitations}
+The data cover ten months of one year, so seasonal comparisons across years are not possible. The answerable questions cover 40 of the 88 stations, are mostly about AQI and \pmtwo, and include AQI values only up to 138 (15 of the hours queried exceeded 100, none exceeded 150), so the results do not establish behavior during severe pollution episodes. The guardrail patterns and the boundary questions were written by the same authors, so the 100\% abstention accuracy measures coverage of the designed cases rather than robustness to paraphrase; likewise, the rule-based planner supports only the three intents and phrasings it was built for. The Evidence Guard checks whether each number is supported, not whether it is attributed to the right station or hour, and it does not check qualitative claims such as a trend's direction or a ranking. Finally, results come from a single run, and LLM outputs vary between runs; abstention for the two LLM baselines was judged by keywords.
+
+% ---------------------------------------------------------------------------
 \section{Conclusion}
-The Taiwan Air Quality Evidence Agent resolves the persistent tension between generative fluency and numerical veracity in environmental AI. By decoupling intent parsing from deterministic execution, enforcing composite key temporal indexing, and integrating an automated Evidence Guard, the framework provides an audited, reproducible, and verifiable paradigm for public environmental intelligence.
+\label{sec:conclusion}
+We presented the Taiwan Air Quality Evidence Agent, which answers natural-language questions about MOENV's hourly air-quality records by computing every number deterministically from cleaned observations, restricting the LLM to rephrasing verified facts, and checking each number in the answer against the records. Its strength is a narrow but auditable scope: hourly trends, station comparisons, and AQI interpretation for Taiwan's 88 regulatory stations, each answer carrying the stations, time window, and observation keys it rests on. The work yields a reproducible cleaning pipeline that reduced 979,537 raw rows to 610,762 unique observations with a log of 8 conflicting groups, a 75-question benchmark with independently computed ground truth, and an agent that answered all 60 answerable questions correctly after manual review, with 99.9\% provenance fidelity and correct abstention on all 15 boundary questions. The ablation shows that retrieval alone removes most fabricated readings but not aggregation errors, and that deterministic analytics and guardrails supply the rest. Future work will connect the agent to MOENV's real-time feed (AQX\_P\_432), extend the planner to multi-day and seasonal questions, check the station and time a number is attributed to, and evaluate on paraphrased and higher-pollution questions written independently of the system.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}

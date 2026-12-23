@@ -112,3 +112,24 @@ class TestGeminiClient(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestExtractResponseText(unittest.TestCase):
+    def test_joins_all_text_parts(self):
+        from src.agent.gemini_client import extract_response_text
+        resp = {"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": "前半段，"}, {"text": "後半段。"}]}}]}
+        self.assertEqual(extract_response_text(resp), "前半段，後半段。")
+
+    def test_skips_thought_parts(self):
+        from src.agent.gemini_client import extract_response_text
+        resp = {"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": "思考", "thought": True}, {"text": "答案"}]}}]}
+        self.assertEqual(extract_response_text(resp), "答案")
+
+    def test_rejects_unfinished_answer(self):
+        from src.agent.gemini_client import extract_response_text
+        resp = {"candidates": [{"finishReason": "MAX_TOKENS", "content": {"parts": [{"text": "被截斷的回答"}]}}]}
+        self.assertIsNone(extract_response_text(resp))
+
+    def test_no_candidates(self):
+        from src.agent.gemini_client import extract_response_text
+        self.assertIsNone(extract_response_text({}))

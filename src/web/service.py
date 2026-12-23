@@ -146,6 +146,7 @@ def run_agent_query(query: str, max_records_preview: int = 200) -> Dict[str, Any
         "t_start": resp.query_plan.t_start,
         "t_end": resp.query_plan.t_end,
         "evidence_guard": guard_payload,
+        "generation": resp.generation,
         "records": records_payload,
         "total_records": total_records,
         "trace": resp.trace,

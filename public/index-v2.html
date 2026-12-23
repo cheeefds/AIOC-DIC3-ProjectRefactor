@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark light" />
+  <title>台灣空品證據代理人</title>
+  <script>
+    // Apply saved Tweaks before first paint (no flash of the default theme).
+    try {
+      const t = JSON.parse(localStorage.getItem("aqi-agent-tweaks") || "{}");
+      if (t.theme && t.theme !== "soft") document.documentElement.dataset.theme = t.theme;
+      if (t.density === "compact") document.documentElement.dataset.density = "compact";
+    } catch {}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      /* default theme: lighter charcoal dark */
+      --ground: #1b1d23;
+      --s1: #23262d;
+      --s2: #2b2e36;
+      --s3: #353943;
+      --line: rgba(255, 255, 255, 0.08);
+      --line-2: rgba(255, 255, 255, 0.14);
+      --text: #f2f3f5;
+      --text-2: #aeb4be;
+      --text-3: #8d95a0;
+      /* meaning: evidence (from #2340c8) / alert (from #b23a24), lifted for dark grounds */
+      --ev: #8b98ff;
+      --on-ev: #11131a;
+      --ev-wash: rgba(139, 152, 255, 0.15);
+      --ev-strong: rgba(139, 152, 255, 0.4);
+      --alert: #f58a73;
+      --alert-wash: rgba(245, 138, 115, 0.13);
+      --band-op: 0.14;
+      --bar-bg: rgba(27, 29, 35, 0.86);
+
+      /* MOENV AQI scale: data encoding only */
+      --aqi-1: #00e800;
+      --aqi-2: #ffff00;
+      --aqi-3: #ff7e00;
+      --aqi-4: #ff0000;
+      --aqi-5: #8f3f97;
+      --aqi-6: #7e0023;
+
+      --sans: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", "Heiti TC", sans-serif;
+      --mono: "JetBrains Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
+
+      --fs: 15px;
+      --row-pad: 5px;
+      --gap: 24px;
+      --r-sm: 6px;
+      --r-md: 10px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --bar-h: 48px;
+      color-scheme: dark;
+    }
+    /* deep warm dark (the first v0) */
+    :root[data-theme="deep"] {
+      --ground: #08090a;
+      --s1: #16171c;
+      --s2: #1e1f25;
+      --s3: #26272e;
+      --line: rgba(255, 255, 255, 0.07);
+      --line-2: rgba(255, 255, 255, 0.12);
+      --text: #f2f3f3;
+      --text-2: #9ca3af;
+      --text-3: #7d8590;
+      --ev: #7c8cff;
+      --on-ev: #08090a;
+      --ev-wash: rgba(124, 140, 255, 0.14);
+      --ev-strong: rgba(124, 140, 255, 0.38);
+      --alert: #f2765e;
+      --alert-wash: rgba(242, 118, 94, 0.12);
+      --band-op: 0.12;
+      --bar-bg: rgba(8, 9, 10, 0.86);
+    }
+    /* light: the original site's palette */
+    :root[data-theme="light"] {
+      --ground: #eef0ed;
+      --s1: #fafbf8;
+      --s2: #f1f3f0;
+      --s3: #e4e8e4;
+      --line: rgba(26, 36, 48, 0.1);
+      --line-2: rgba(26, 36, 48, 0.18);
+      --text: #1a2430;
+      --text-2: #56616b;
+      --text-3: #6b747c;
+      --ev: #2340c8;
+      --on-ev: #ffffff;
+      --ev-wash: rgba(35, 64, 200, 0.09);
+      --ev-strong: rgba(35, 64, 200, 0.26);
+      --alert: #b23a24;
+      --alert-wash: rgba(178, 58, 36, 0.09);
+      --band-op: 0.22;
+      --bar-bg: rgba(238, 240, 237, 0.88);
+      color-scheme: light;
+    }
+    :root[data-density="compact"] {
+      --fs: 14px;
+      --row-pad: 3px;
+      --gap: 16px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-padding-top: calc(var(--bar-h) + 16px); }
+    body {
+      margin: 0;
+      background: var(--ground);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: var(--fs);
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+    p, li, dd, blockquote { text-wrap: pretty; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    .hidden { display: none !important; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; overflow: hidden;
+      clip: rect(0 0 0 0); white-space: nowrap;
+    }
+    .num, code, kbd, time { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    :focus-visible { outline: 2px solid var(--ev); outline-offset: 2px; }
+
+    /* ---------- top status bar ---------- */
+    .topbar {
+      position: sticky; top: 0; z-index: 10;
+      height: var(--bar-h);
+      display: flex; align-items: center; gap: 24px;
+      padding: 0 24px;
+      background: var(--bar-bg);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; flex: none; }
+    .mark { width: 24px; height: 24px; color: var(--text); }
+    .brand-name { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: 0.01em; }
+    .dataset {
+      margin: 0 0 0 auto;
+      display: flex; gap: 20px; min-width: 0;
+      font-size: 12px; white-space: nowrap; overflow: hidden;
+    }
+    .dataset div { display: flex; gap: 8px; align-items: baseline; }
+    .dataset dt { color: var(--text-3); }
+    .dataset dd { margin: 0; color: var(--text-2); font-family: var(--mono); }
+    .dataset .is-warn { color: var(--alert); font-family: var(--sans); }
+
+    /* ---------- workspace ---------- */
+    .workspace {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: var(--gap);
+      display: grid;
+      grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
+      gap: var(--gap);
+      align-items: start;
+    }
+    .col-q { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
+    .workspace.ev-left { grid-template-columns: minmax(0, 56fr) minmax(0, 44fr); }
+    .workspace.ev-left .col-ev { order: -1; }
+    .col-ev { position: sticky; top: calc(var(--bar-h) + var(--gap)); min-width: 0; }
+    .wide { grid-column: 1 / -1; }
+
+    .panel {
+      background: var(--s1);
+      border: 1px solid var(--line);
+      border-radius: var(--r-md);
+    }
+    .label {
+      margin: 0;
+      font-size: 12px; font-weight: 500;
+      color: var(--text-3);
+      letter-spacing: 0.04em;
+    }
+
+    /* ---------- ask ---------- */
+    .ask { padding: 20px; }
+    .ask-title { margin: 0 0 12px; font-size: 22px; font-weight: 700; line-height: 1.35; }
+    .question {
+      display: block; width: 100%;
+      min-height: 88px; resize: vertical;
+      padding: 12px 14px;
+      background: var(--s2);
+      border: 1px solid var(--line-2);
+      border-radius: var(--r-md);
+      line-height: 1.6;
+      transition: border-color 150ms var(--ease), background-color 150ms var(--ease);
+    }
+    .question::placeholder { color: var(--text-3); }
+    .question:focus { outline: none; border-color: var(--ev); background: var(--s3); }
+
+    .ask-actions { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+    .btn-run {
+      height: 38px; padding: 0 18px;
+      background: var(--ev); color: var(--on-ev);
+      border: 0; border-radius: var(--r-sm);
+      font-weight: 700; cursor: pointer;
+      transition: filter 150ms var(--ease), transform 150ms var(--ease);
+    }
+    .btn-run:hover { filter: brightness(1.08); }
+    .btn-run:active { transform: translateY(1px); }
+    .btn-run:disabled { background: var(--s3); color: var(--text-3); cursor: progress; }
+    .keys { font-size: 12px; color: var(--text-3); }
+    kbd {
+      display: inline-block; padding: 0 5px;
+      font-size: 11px; line-height: 18px;
+      color: var(--text-2);
+      background: var(--s2);
+      border: 1px solid var(--line-2); border-radius: 4px;
+    }
+
+    /* builder */
+    .builder { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+    .builder summary {
+      display: inline-flex; align-items: center; gap: 8px;
+      cursor: pointer; list-style: none;
+      font-size: 13px; color: var(--text-2);
+    }
+    .builder summary::-webkit-details-marker { display: none; }
+    .builder summary::before {
+      content: ""; width: 6px; height: 6px;
+      border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+      transform: rotate(-45deg);
+      transition: transform 200ms var(--ease);
+    }
+    .builder.is-open summary::before { transform: rotate(45deg); }
+    .builder summary:hover { color: var(--text); }
+    .builder-panel { overflow: hidden; }
+    .builder-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px; padding-top: 12px;
+    }
+    .mode {
+      grid-column: 1 / -1;
+      display: inline-flex; justify-self: start;
+      padding: 3px; gap: 2px;
+      background: var(--s2); border: 1px solid var(--line); border-radius: var(--r-sm);
+    }
+    .mode label { position: relative; }
+    .mode input { position: absolute; opacity: 0; pointer-events: none; }
+    .mode span {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 12px; border-radius: 4px;
+      font-size: 13px; color: var(--text-2); cursor: pointer;
+      transition: background-color 150ms var(--ease), color 150ms var(--ease);
+    }
+    .mode input:checked + span { background: var(--s3); color: var(--text); }
+    .mode input:focus-visible + span { outline: 2px solid var(--ev); }
+    .glyph { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+    .field label { display: block; margin-bottom: 4px; font-size: 12px; color: var(--text-3); }
+    .field select, .field input {
+      width: 100%; height: 36px; padding: 0 10px;
+      background: var(--s2); border: 1px solid var(--line-2); border-radius: var(--r-sm);
+      color-scheme: dark;
+    }
+    .field select:focus, .field input:focus { outline: none; border-color: var(--ev); }
+    .field-station2 { display: none; }
+    .builder-grid[data-mode="compare"] .field-station2 { display: block; }
+    .builder-grid[data-mode="interpret"] .field-metric,
+    .builder-grid[data-mode="interpret"] .field-end { display: none; }
+    .btn-fill {
+      grid-column: 1 / -1; justify-self: start;
+      height: 34px; padding: 0 14px;
+      background: transparent; color: var(--ev);
+      border: 1px solid var(--ev-strong); border-radius: var(--r-sm);
+      cursor: pointer; font-size: 13px;
+      transition: background-color 150ms var(--ease);
+    }
+    .btn-fill:hover { background: var(--ev-wash); }
+    .builder-grid.is-entering > * { animation: field-in 320ms var(--ease) both; animation-delay: calc(var(--n, 0) * 24ms); }
+    @keyframes field-in { from { opacity: 0; transform: translateY(4px); } }
+
+    /* tries */
+    .tries-title { margin: 20px 0 8px; }
+    .tries { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+    .tries li { border-bottom: 1px solid var(--line); }
+    .try-q {
+      width: 100%;
+      display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; align-items: baseline;
+      padding: 9px 6px;
+      background: none; border: 0; text-align: left; cursor: pointer;
+      color: var(--text-2); font-size: 14px; line-height: 1.55;
+      transition: background-color 150ms var(--ease), color 150ms var(--ease);
+    }
+    .try-q:hover { background: var(--s2); color: var(--text); }
+    .try-q:disabled { opacity: 0.5; cursor: progress; }
+    .try-q:disabled:hover { background: none; color: var(--text-2); }
+    .try-kind {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 12px; color: var(--text-3);
+    }
+    .try-kind.is-refuse { color: var(--alert); }
+
+    /* progress & error */
+    #progress { margin-top: 16px; }
+    .progress-bar { height: 2px; background: var(--s3); border-radius: 2px; overflow: hidden; }
+    .progress-bar::after {
+      content: ""; display: block; width: 30%; height: 100%;
+      background: var(--ev);
+      animation: scan 1.2s var(--ease) infinite;
+    }
+    @keyframes scan { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+    .progress-text { margin: 8px 0 0; font-size: 13px; color: var(--text-2); }
+    .error {
+      margin-top: 16px; padding: 10px 12px;
+      background: var(--alert-wash); color: var(--alert);
+      border-radius: var(--r-sm); font-size: 14px;
+    }
+
+    /* ---------- result ---------- */
+    .result { padding: 20px; transition: opacity 200ms var(--ease); }
+    .is-stale { opacity: 0.4; pointer-events: none; }
+
+    .example {
+      display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px;
+      margin: 0 0 16px; padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px; color: var(--text-2);
+    }
+    .chip {
+      display: inline-block; padding: 1px 8px;
+      font-family: var(--mono); font-size: 11px; line-height: 18px;
+      color: var(--ev); background: var(--ev-wash); border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    .facts {
+      display: flex; flex-wrap: wrap; gap: 8px 20px;
+      margin: 0 0 16px; font-size: 12px;
+    }
+    .facts div { display: flex; gap: 8px; align-items: baseline; }
+    .facts dt { color: var(--text-3); }
+    .facts dd { margin: 0; color: var(--text-2); }
+    .facts .ok { color: var(--ev); }
+    .gen {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-family: var(--mono); font-size: 11px; line-height: 18px;
+      padding: 0 8px; border-radius: 4px;
+      background: var(--s2); color: var(--text-2);
+    }
+    .gen::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .gen.is-llm { background: var(--ev-wash); color: var(--ev); }
+    .gen.is-fallback { background: var(--alert-wash); color: var(--alert); }
+    .facts .bad { color: var(--alert); }
+
+    .refusal {
+      margin-bottom: 16px; padding: 14px 16px;
+      background: var(--alert-wash);
+      border-radius: var(--r-md);
+    }
+    .refusal h3 { margin: 0 0 4px; font-size: 15px; color: var(--alert); }
+    .refusal p { margin: 0; color: var(--text); font-size: 14px; }
+
+    .how-to-read { margin: 0 0 12px; font-size: 13px; color: var(--text-3); }
+
+    /* answer typography */
+    .answer { font-size: var(--fs); }
+    .answer > :first-child { margin-top: 0; }
+    .answer h2 { margin: 0 0 8px; font-size: 18px; font-weight: 700; line-height: 1.45; }
+    .answer h3 {
+      margin: 24px 0 8px;
+      font-size: 13px; font-weight: 500; color: var(--text-3); letter-spacing: 0.04em;
+    }
+    .answer p { margin: 0 0 10px; }
+    .answer ul { margin: 0 0 10px; padding-left: 18px; }
+    .answer li { margin: 2px 0; }
+    .answer li::marker { color: var(--text-3); }
+    .answer strong { font-weight: 700; color: var(--text); }
+    .answer hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
+    .answer blockquote {
+      margin: 0 0 12px; padding: 10px 12px;
+      background: var(--s2); border-radius: var(--r-sm);
+      color: var(--text-2); font-size: 14px;
+    }
+    .answer code {
+      padding: 1px 5px; font-size: 0.88em;
+      background: var(--s2); border-radius: 4px; color: var(--text);
+    }
+    .answer code.keylist { display: inline; white-space: normal; word-break: break-word; color: var(--text-2); }
+    .answer table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 13px; }
+    .answer th, .answer td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+    .answer th { color: var(--text-3); font-weight: 500; }
+    .answer td { font-variant-numeric: tabular-nums; }
+    .answer .flag {
+      display: inline-block; margin-left: 4px; padding: 0 6px;
+      font-size: 12px; color: var(--alert); background: var(--alert-wash); border-radius: 4px;
+    }
+
+    /* linked numbers */
+    .ev {
+      padding: 0 2px; margin: 0 -1px;
+      background: none; border: 0; border-radius: 3px;
+      color: var(--ev); cursor: pointer;
+      font-family: var(--mono); font-size: 0.95em;
+      text-decoration: underline dotted 1px; text-underline-offset: 4px;
+      transition: background-color 150ms var(--ease), color 150ms var(--ease);
+    }
+    .ev:hover { background: var(--ev-wash); }
+    .ev[aria-pressed="true"] { background: var(--ev); color: var(--on-ev); text-decoration: none; }
+
+    /* ---------- evidence pane ---------- */
+    .evidence {
+      display: flex; flex-direction: column;
+      max-height: calc(100vh - var(--bar-h) - 2 * var(--gap));
+      transition: opacity 200ms var(--ease);
+    }
+    .evidence-head {
+      display: flex; align-items: baseline; gap: 12px;
+      padding: 16px 20px 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .evidence-head h2 { margin: 0; font-size: 15px; font-weight: 700; }
+    .evidence-head p { margin: 0; font-size: 13px; color: var(--text-2); }
+
+    .chart-wrap { padding: 12px 20px 4px; }
+    .readout {
+      margin: 0 0 6px; min-height: 22px;
+      font-size: 12px; color: var(--text-2);
+    }
+    .readout strong { color: var(--ev); font-family: var(--mono); font-weight: 500; }
+    .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .chart .grid { stroke: var(--line); }
+    .chart .band { fill-opacity: var(--band-op); }
+    .chart .tick { fill: var(--text-3); font-family: var(--mono); font-size: 10px; }
+    .chart .band-label { fill: var(--text-2); font-size: 10px; opacity: 0.8; }
+    .chart .series { fill: none; stroke: var(--ev); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+    .chart .series.fade { stroke: var(--text-2); stroke-width: 1.6; animation: fade-in 500ms var(--ease) both; }
+    .chart .series.draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 700ms var(--ease) forwards; }
+    .chart .series-name { fill: var(--text-2); font-size: 11px; }
+    .chart .pt {
+      fill: var(--s1); stroke: var(--ev); stroke-width: 1.6; cursor: pointer;
+      transition: r 150ms var(--ease), fill 150ms var(--ease);
+    }
+    .chart .pt.enter { animation: pt-in 300ms var(--ease) both; animation-delay: calc(var(--i) * 30ms + 200ms); }
+    .chart .pt.is-hot { r: 5; fill: var(--ev-strong); }
+    .chart .pt.is-hit { r: 5.5; fill: var(--ev); }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+    @keyframes fade-in { from { opacity: 0; } }
+    @keyframes pt-in { from { opacity: 0; } }
+
+    .ledger-head, .ledger .row {
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr) 72px 72px;
+      gap: 12px; align-items: center;
+    }
+    .ledger-head {
+      padding: 10px 20px 6px;
+      font-size: 11px; color: var(--text-3);
+      border-bottom: 1px solid var(--line);
+    }
+    .ledger-head .num, .ledger .num { text-align: right; }
+    .ledger {
+      position: relative;
+      list-style: none; margin: 0; padding: 4px 0;
+      overflow-y: auto; min-height: 0; flex: 1 1 auto;
+      scrollbar-width: thin; scrollbar-color: var(--s3) transparent;
+    }
+    .ledger .row {
+      width: 100%; padding: var(--row-pad) 20px;
+      background: none; border: 0; text-align: left; cursor: pointer;
+      font-size: 13px; color: var(--text-2);
+      transition: background-color 150ms var(--ease), color 150ms var(--ease);
+    }
+    .ledger .row > span:first-child { font-family: var(--mono); font-size: 12px; }
+    .ledger .site { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ledger .row.is-hot { background: var(--s2); color: var(--text); }
+    .ledger .row.is-hit { background: var(--ev-wash); color: var(--text); animation: hit 600ms var(--ease); }
+    .ledger .row.is-hit .val { color: var(--ev); }
+    @keyframes hit { from { background: var(--ev-strong); } }
+    .swatch {
+      display: inline-block; width: 7px; height: 7px; margin-right: 7px;
+      border-radius: 50%; vertical-align: 1px;
+    }
+    .ledger-note { margin: 0; padding: 8px 20px 14px; font-size: 12px; color: var(--text-3); }
+
+    .evidence-empty { padding: 32px 20px; color: var(--text-2); font-size: 14px; }
+    .evidence-empty strong { display: block; margin-bottom: 4px; color: var(--text); font-size: 15px; }
+
+    /* ---------- drawer ---------- */
+    .drawer > summary {
+      padding: 14px 20px;
+      cursor: pointer; list-style: none;
+      font-size: 14px; color: var(--text-2);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .drawer > summary::-webkit-details-marker { display: none; }
+    .drawer > summary::before {
+      content: ""; width: 6px; height: 6px;
+      border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+      transform: rotate(-45deg); transition: transform 200ms var(--ease);
+    }
+    .drawer[open] > summary::before { transform: rotate(45deg); }
+    .drawer > summary:hover { color: var(--text); }
+    .drawer-body {
+      display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 24px;
+      padding: 4px 20px 20px;
+      border-top: 1px solid var(--line);
+    }
+    .drawer h3 { margin: 16px 0 8px; font-size: 12px; font-weight: 500; color: var(--text-3); letter-spacing: 0.04em; }
+    .steps { margin: 0; padding-left: 20px; font-family: var(--mono); font-size: 12px; color: var(--text-2); line-height: 1.6; }
+    .steps li { margin-bottom: 6px; word-break: break-word; }
+    .steps li::marker { color: var(--text-3); }
+    .table-wrap { overflow-x: auto; }
+    .full-table { width: 100%; border-collapse: collapse; font-size: 12px; white-space: nowrap; }
+    .full-table th, .full-table td { padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: right; }
+    .full-table th { color: var(--text-3); font-weight: 500; position: sticky; top: 0; background: var(--s1); }
+    .full-table td { font-family: var(--mono); color: var(--text-2); }
+    .full-table th:nth-child(-n+3), .full-table td:nth-child(-n+3) { text-align: left; }
+
+    footer {
+      max-width: 1480px; margin: 0 auto; padding: 8px 24px 32px;
+      font-size: 12px; color: var(--text-3);
+    }
+    footer p { margin: 0; }
+
+    /* ---------- tweaks ---------- */
+    .tweaks-btn {
+      flex: none; height: 28px; padding: 0 10px;
+      background: none; border: 1px solid var(--line-2); border-radius: var(--r-sm);
+      font-size: 12px; color: var(--text-2); cursor: pointer;
+      transition: color 150ms var(--ease), border-color 150ms var(--ease);
+    }
+    .tweaks-btn:hover, .tweaks-btn[aria-expanded="true"] { color: var(--text); border-color: var(--text-3); }
+    .tweaks {
+      position: fixed; right: 20px; bottom: 20px; z-index: 20;
+      width: 260px; padding: 14px 16px 16px;
+      background: var(--s1); border: 1px solid var(--line-2); border-radius: var(--r-md);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+      animation: pop 200ms var(--ease);
+    }
+    @keyframes pop { from { opacity: 0; transform: translateY(6px); } }
+    .tweaks-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .tweaks-head h2 { margin: 0; font-size: 13px; font-weight: 700; }
+    .tweaks-close { background: none; border: 0; color: var(--text-3); cursor: pointer; font-size: 18px; line-height: 1; padding: 2px 4px; }
+    .tweaks-close:hover { color: var(--text); }
+    .tweaks fieldset { border: 0; margin: 10px 0 0; padding: 0; }
+    .tweaks legend { padding: 0; margin-bottom: 6px; font-size: 12px; color: var(--text-3); }
+    .seg { display: flex; padding: 3px; gap: 2px; background: var(--s2); border-radius: var(--r-sm); }
+    .seg label { flex: 1; position: relative; }
+    .seg input { position: absolute; opacity: 0; pointer-events: none; }
+    .seg span {
+      display: block; padding: 3px 0; text-align: center; border-radius: 4px;
+      font-size: 12px; color: var(--text-2); cursor: pointer;
+      transition: background-color 150ms var(--ease), color 150ms var(--ease);
+    }
+    .seg input:checked + span { background: var(--s3); color: var(--text); }
+    .seg input:focus-visible + span { outline: 2px solid var(--ev); }
+
+    /* ---------- responsive ---------- */
+    @media (max-width: 1100px) {
+      .workspace { grid-template-columns: minmax(0, 1fr); }
+      .col-ev { position: static; }
+      .workspace.ev-left { grid-template-columns: minmax(0, 1fr); }
+      .workspace.ev-left .col-ev { order: 0; }
+      .evidence { max-height: none; }
+      .ledger { overflow: visible; }
+      .dataset div:nth-child(n+3) { display: none; }
+      .drawer-body { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 640px) {
+      .workspace { padding: 12px; gap: 12px; }
+      .topbar { padding: 0 12px; gap: 12px; }
+      .tweaks { right: 12px; left: 12px; width: auto; }
+      .dataset { display: none; }
+      .builder-grid { grid-template-columns: minmax(0, 1fr); }
+      .ledger-head, .ledger .row { grid-template-columns: 80px minmax(0, 1fr) 56px 60px; gap: 8px; padding-left: 14px; padding-right: 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      .chart .series.draw { stroke-dashoffset: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 40 40" aria-hidden="true">
+        <line x1="4" y1="35" x2="36" y2="35" stroke="currentColor" stroke-width="1.4" />
+        <path d="M4 27 L12 21 L19 25 L28 11 L36 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+        <line x1="28" y1="11" x2="28" y2="35" stroke="var(--ev)" stroke-width="1.5" stroke-dasharray="2 2.4" />
+        <circle cx="28" cy="11" r="3.8" fill="var(--ev)" />
+      </svg>
+      <h1 class="brand-name">台灣空品證據代理人</h1>
+    </div>
+    <dl class="dataset" id="dataset" aria-live="polite">
+      <div><dt>資料狀態</dt><dd>連線中…</dd></div>
+    </dl>
+    <button type="button" class="tweaks-btn" id="tweaksBtn" aria-expanded="false" aria-controls="tweaks">Tweaks</button>
+  </header>
+
+  <main class="workspace" id="workspace">
+    <!-- left: ask + answer -->
+    <div class="col-q">
+      <section class="panel ask" aria-labelledby="askTitle">
+        <h2 class="ask-title" id="askTitle">想查哪一站、哪段時間的空氣？</h2>
+        <form id="queryForm">
+          <label class="sr-only" for="queryInput">你的問題</label>
+          <textarea class="question" id="queryInput" placeholder="例如：請分析前鎮站 2026-10-25 10:00 到 14:00 的 PM2.5 趨勢？"></textarea>
+          <div class="ask-actions">
+            <button type="submit" class="btn-run" id="submitBtn">開始分析</button>
+            <span class="keys"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> 也能送出</span>
+          </div>
+        </form>
+
+        <details class="builder">
+          <summary>用選單組出問題</summary>
+          <div class="builder-panel" id="builderPanel">
+            <div class="builder-grid" id="builderGrid" data-mode="trend">
+              <div class="mode" role="radiogroup" aria-label="問題類型">
+                <label><input type="radio" name="builderMode" value="trend" checked /><span><svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 12.5 L5.5 8 L9 10 L14.5 3.5" /></svg>看趨勢</span></label>
+                <label><input type="radio" name="builderMode" value="compare" /><span><svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 11 L6.5 6.5 L14.5 9" /><path d="M1.5 5 L6.5 10 L14.5 4" stroke-dasharray="2 2" /></svg>比較兩站</span></label>
+                <label><input type="radio" name="builderMode" value="interpret" /><span><svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12 A6 6 0 0 1 14 12" /><path d="M8 12 L11 7" /></svg>解讀某個時間</span></label>
+              </div>
+              <div class="field field-station">
+                <label for="stationSelect" id="stationLabel">測站</label>
+                <select id="stationSelect"></select>
+              </div>
+              <div class="field field-station2">
+                <label for="stationSelect2">和哪一站比</label>
+                <select id="stationSelect2"></select>
+              </div>
+              <div class="field field-metric">
+                <label for="pollutantSelect">指標</label>
+                <select id="pollutantSelect">
+                  <option value="PM2.5">PM2.5</option>
+                  <option value="AQI">AQI</option>
+                  <option value="PM10">PM10</option>
+                  <option value="O3">臭氧 O₃</option>
+                  <option value="NO2">二氧化氮 NO₂</option>
+                  <option value="SO2">二氧化硫 SO₂</option>
+                  <option value="CO">一氧化碳 CO</option>
+                </select>
+              </div>
+              <div class="field field-date">
+                <label for="dateInput">日期</label>
+                <input type="date" id="dateInput" value="2026-10-25" min="2026-01-01" max="2026-10-31" />
+              </div>
+              <div class="field field-start">
+                <label for="startTimeInput" id="startLabel">開始時間</label>
+                <input type="time" id="startTimeInput" value="08:00" step="3600" />
+              </div>
+              <div class="field field-end">
+                <label for="endTimeInput">結束時間</label>
+                <input type="time" id="endTimeInput" value="14:00" step="3600" />
+              </div>
+              <button type="button" class="btn-fill" id="applyBuilderBtn">填入問題欄</button>
+            </div>
+          </div>
+        </details>
+
+        <h3 class="label tries-title">或直接試一題（點一下就送出）</h3>
+        <ul class="tries">
+          <li><button type="button" class="try-q" data-q="請分析前鎮站 2026-10-25 10:00 到 14:00 的 PM2.5 趨勢？"><span class="try-kind"><svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 12.5 L5.5 8 L9 10 L14.5 3.5" /></svg>趨勢</span><span>請分析前鎮站 2026-10-25 10:00 到 14:00 的 PM2.5 趨勢？</span></button></li>
+          <li><button type="button" class="try-q" data-q="請問台北古亭站 2026-05-15 的 PM2.5 趨勢？"><span class="try-kind"><svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 12.5 L5.5 8 L9 10 L14.5 3.5" /></svg>趨勢</span><span>請問台北古亭站 2026-05-15 的 PM2.5 趨勢？</span></button></li>
+          <li><button type="button" class="try-q" data-q="比較台中西屯站與忠明站 2026-03-01 08:00 至 2026-03-01 12:00 的 PM2.5 濃度誰比較嚴重？"><span class="try-kind"><svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 11 L6.5 6.5 L14.5 9" /><path d="M1.5 5 L6.5 10 L14.5 4" stroke-dasharray="2 2" /></svg>比較</span><span>比較台中西屯站與忠明站 2026-03-01 08:00 至 12:00 的 PM2.5 濃度誰比較嚴重？</span></button></li>
+          <li><button type="button" class="try-q" data-q="請問西屯站 2026-05-15 14:00 的空氣品質如何？"><span class="try-kind"><svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12 A6 6 0 0 1 14 12" /><path d="M8 12 L11 7" /></svg>解讀</span><span>請問西屯站 2026-05-15 14:00 的空氣品質如何？</span></button></li>
+          <li><button type="button" class="try-q" data-q="西屯站今天 PM2.5 這麼高，是不是隔壁工業區煙囪偷排造成的？"><span class="try-kind is-refuse"><svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M3.8 12.2 L12.2 3.8" /></svg>應拒答</span><span>西屯站今天 PM2.5 這麼高，是不是隔壁工業區煙囪偷排造成的？</span></button></li>
+        </ul>
+
+        <div id="progress" class="hidden" aria-live="polite">
+          <div class="progress-bar" aria-hidden="true"></div>
+          <p class="progress-text">正在檢索觀測、計算數值並查核每個數字…</p>
+        </div>
+        <div id="errorBox" class="error hidden" role="alert"></div>
+      </section>
+
+      <section class="panel result hidden" id="result" aria-live="polite" aria-label="回答">
+        <p class="example hidden" id="exampleBanner">
+          <span class="chip">範例</span>
+          <span>預先執行的真實查詢：<span id="exampleQuery"></span></span>
+        </p>
+        <dl class="facts" id="facts"></dl>
+        <div class="refusal hidden" id="refusal">
+          <h3>代理人不回答這個問題</h3>
+          <p id="refusalReason"></p>
+        </div>
+        <p class="how-to-read hidden" id="howToRead">藍色虛線底線的數字取自逐時觀測，點一下就會在右邊標出對應的紀錄與圖上的點。</p>
+        <article class="answer" id="answer"></article>
+      </section>
+    </div>
+
+    <!-- right: evidence -->
+    <div class="col-ev">
+      <aside class="panel evidence" id="evidence" aria-labelledby="evidenceTitle">
+        <div class="evidence-head">
+          <h2 id="evidenceTitle">對應的觀測紀錄</h2>
+          <p id="evidenceSub"></p>
+        </div>
+        <div class="evidence-empty hidden" id="evidenceEmpty"></div>
+        <div class="chart-wrap hidden" id="chartWrap">
+          <p class="readout" id="readout"></p>
+          <div class="chart" id="chart"></div>
+        </div>
+        <div class="ledger-head" id="ledgerHead" aria-hidden="true">
+          <span>時間</span><span>測站</span><span class="num" id="ledgerMetric">數值</span><span class="num">AQI</span>
+        </div>
+        <ul class="ledger" id="ledger"></ul>
+        <p class="ledger-note hidden" id="ledgerNote"></p>
+      </aside>
+    </div>
+
+    <!-- full width: steps & raw table -->
+    <details class="panel drawer wide hidden" id="drawer">
+      <summary id="drawerSummary">全部欄位與代理人的處理步驟</summary>
+      <div class="drawer-body">
+        <div id="stepsBlock">
+          <h3>處理步驟</h3>
+          <ol class="steps" id="steps"></ol>
+        </div>
+        <div id="tableBlock">
+          <h3>逐時觀測（全部欄位）</h3>
+          <div class="table-wrap">
+            <table class="full-table">
+              <thead>
+                <tr>
+                  <th>主鍵</th><th>時間</th><th>測站</th>
+                  <th>AQI</th><th>PM2.5</th><th>PM10</th><th>O₃</th><th>O₃ 8 小時</th><th>NO₂</th><th>SO₂</th><th>CO</th><th>風速</th>
+                </tr>
+              </thead>
+              <tbody id="fullTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </details>
+  </main>
+
+  <section class="tweaks hidden" id="tweaks" aria-label="Tweaks">
+    <div class="tweaks-head">
+      <h2>Tweaks</h2>
+      <button type="button" class="tweaks-close" id="tweaksClose" aria-label="關閉">×</button>
+    </div>
+    <fieldset>
+      <legend>配色</legend>
+      <div class="seg">
+        <label><input type="radio" name="tw-theme" value="soft" /><span>淺灰深色</span></label>
+        <label><input type="radio" name="tw-theme" value="deep" /><span>深色</span></label>
+        <label><input type="radio" name="tw-theme" value="light" /><span>淺色</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>資訊密度</legend>
+      <div class="seg">
+        <label><input type="radio" name="tw-density" value="comfy" /><span>舒適</span></label>
+        <label><input type="radio" name="tw-density" value="compact" /><span>緊湊</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>證據面板位置</legend>
+      <div class="seg">
+        <label><input type="radio" name="tw-side" value="right" /><span>右邊</span></label>
+        <label><input type="radio" name="tw-side" value="left" /><span>左邊</span></label>
+      </div>
+    </fieldset>
+  </section>
+
+  <footer>
+    <p>資料來源：環境部 AQX_P_488 空氣品質指標（AQI）歷史資料。檢索、統計與 AQI 判定都由程式計算；語言模型只負責措辭，生成後再逐一查核文中數字。</p>
+  </footer>
+
+  <script>
+    // Real agent output (Gemini rewrite), captured offline so the page opens with a worked example.
+    const EXAMPLE = {"query": "請分析前鎮站 2026-10-25 10:00 到 14:00 的 PM2.5 趨勢？", "final_text": "根據觀測資料，前鎮站在 2026-10-25 10:00 到 14:00 期間的細懸浮微粒 (PM2.5) 趨勢分析結果如下：\n\n### 📈 核心趨勢與數值摘要\n- **整體走勢**：呈現 **「上升」** 走勢，變化幅度為 +57.1%。\n- **起始數值**：`7.0` μg/m³（2026-10-25 10:00）\n- **結束數值**：`11.0` μg/m³（2026-10-25 14:00）\n- **淨變化量**：`+4.0` μg/m³\n- **期間最高值**：`16.0` μg/m³（發生於 2026-10-25 12:00）\n- **期間最低值**：`7.0` μg/m³（發生於 2026-10-25 10:00）\n- **期間平均值**：`11.4` μg/m³\n\n### 🎯 持續性基準線（Persistence Baseline）比較\n以起始點 (t0) 讀值 `7.0` μg/m³ 作為恆定不變的對照基準：\n- **平均絕對殘差 (MAD)**：`4.4` μg/m³\n- **最大正向偏離**：`+9.0` μg/m³（發生於 2026-10-25 12:00）\n- **最大負向偏離**：`0.0` μg/m³\n\n---\n### 📋 資料來源與出處追溯 (Data Provenance)\n- **監測測站**：高雄市前鎮 (SiteId: 57)\n- **觀測時段**：2026-10-25 10:00 至 2026-10-25 14:00 (台灣時間, UTC+8)\n- **指標與單位**：細懸浮微粒 (PM2.5)，單位：`μg/m³`\n- **法定平均時窗**：12小時/4小時加權移動平均 (0.5 * 前12hr平均 + 0.5 * 前4hr平均)\n- **觀測主鍵清單**：`(57, 2026-10-25 10:00), (57, 2026-10-25 11:00), (57, 2026-10-25 12:00), (57, 2026-10-25 13:00), (57, 2026-10-25 14:00)`\n- **來源檔案庫**：空氣品質指標(AQI)(歷史資料) (2026-10).csv\n\n### ⚠️ 資料限制與品質聲明\n- **確定性計算原則**：所有數值均由本機確定性程式碼計算，絕無生成式語言模型之虛構或數值插補。\n- **暴露量限制**：測站數值僅代表固定測站周邊大氣監測值，不代表個人實際吸入暴露量。\n- **專屬限制**：【法定平均時窗說明】細懸浮微粒 (PM2.5) 測定單位為 μg/m³，其計算時窗為「12小時/4小時加權移動平均 (0.5 * 前12hr平均 + 0.5 * 前4hr平均)」。逐時觀測反映的是滑動平均視窗之整合結果，不應視為當下瞬間之極端峰值。", "is_abstention": false, "abstention_reason": null, "intent": "trend", "pollutant": "pm2_5", "stations": [{"site_id": 57, "site_name": "前鎮", "county": "高雄市"}], "t_start": "2026-10-25 10:00", "t_end": "2026-10-25 14:00", "evidence_guard": {"is_fully_supported": true, "verified_numbers_count": 35, "unsupported_numbers_count": 0, "provenance_fidelity": 1.0, "unsupported_values": []}, "generation": "gemini", "records": [{"site_id": 57, "site_name": "前鎮", "county": "高雄市", "timestamp": "2026-10-25 10:00", "aqi": 32, "pollutant": "", "pm2_5": 7.0, "pm10": 20.0, "o3": 26.0, "o3_8hr": 11.0, "so2": 2.1, "co": 0.45, "no2": 9.0, "wind_speed": 0.5, "wind_direction": 111.0, "record_key": "(57, 2026-10-25 10:00)", "source_file": "空氣品質指標(AQI)(歷史資料) (2026-10).csv"}, {"site_id": 57, "site_name": "前鎮", "county": "高雄市", "timestamp": "2026-10-25 11:00", "aqi": 35, "pollutant": "", "pm2_5": 9.0, "pm10": 32.0, "o3": 34.0, "o3_8hr": 14.0, "so2": 5.2, "co": 0.66, "no2": 12.0, "wind_speed": 1.0, "wind_direction": 274.0, "record_key": "(57, 2026-10-25 11:00)", "source_file": "空氣品質指標(AQI)(歷史資料) (2026-10).csv"}, {"site_id": 57, "site_name": "前鎮", "county": "高雄市", "timestamp": "2026-10-25 12:00", "aqi": 38, "pollutant": "", "pm2_5": 16.0, "pm10": 36.0, "o3": 39.0, "o3_8hr": 19.0, "so2": 2.7, "co": 0.46, "no2": 14.0, "wind_speed": 1.5, "wind_direction": 341.0, "record_key": "(57, 2026-10-25 12:00)", "source_file": "空氣品質指標(AQI)(歷史資料) (2026-10).csv"}, {"site_id": 57, "site_name": "前鎮", "county": "高雄市", "timestamp": "2026-10-25 13:00", "aqi": 42, "pollutant": "", "pm2_5": 14.0, "pm10": 31.0, "o3": 56.0, "o3_8hr": 24.0, "so2": 2.4, "co": 0.41, "no2": 12.0, "wind_speed": 1.5, "wind_direction": 266.0, "record_key": "(57, 2026-10-25 13:00)", "source_file": "空氣品質指標(AQI)(歷史資料) (2026-10).csv"}, {"site_id": 57, "site_name": "前鎮", "county": "高雄市", "timestamp": "2026-10-25 14:00", "aqi": 47, "pollutant": "", "pm2_5": 11.0, "pm10": 32.0, "o3": 65.0, "o3_8hr": 31.0, "so2": 2.5, "co": 0.36, "no2": 12.0, "wind_speed": 1.8, "wind_direction": 218.0, "record_key": "(57, 2026-10-25 14:00)", "source_file": "空氣品質指標(AQI)(歷史資料) (2026-10).csv"}], "total_records": 5, "trace": ["Received query: '請分析前鎮站 2026-10-25 10:00 到 14:00 的 PM2.5 趨勢？'", "Parsed plan: intent=trend, pollutant=pm2_5, stations=['前鎮']", "Retrieved 5 records from 1 stations.", "Text generation: gemini", "Evidence Guard checked: fidelity=1.0, unsupported_count=0"]};
+  </script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    const METRIC = {
+      aqi:     { label: "AQI",       unit: "" },
+      pm2_5:   { label: "PM2.5",     unit: "μg/m³" },
+      pm10:    { label: "PM10",      unit: "μg/m³" },
+      o3:      { label: "O₃",        unit: "ppb" },
+      o3_8hr:  { label: "O₃ 8 小時", unit: "ppb" },
+      no2:     { label: "NO₂",       unit: "ppb" },
+      so2:     { label: "SO₂",       unit: "ppb" },
+      co:      { label: "CO",        unit: "ppm" },
+    };
+    const VALUE_FIELDS = ["aqi", "pm2_5", "pm10", "o3", "o3_8hr", "no2", "so2", "co", "wind_speed"];
+
+    const AQI_LEVELS = [
+      { max: 50,  name: "良好",             color: "var(--aqi-1)" },
+      { max: 100, name: "普通",             color: "var(--aqi-2)" },
+      { max: 150, name: "對敏感族群不健康", color: "var(--aqi-3)" },
+      { max: 200, name: "對所有族群不健康", color: "var(--aqi-4)" },
+      { max: 300, name: "非常不健康",       color: "var(--aqi-5)" },
+      { max: Infinity, name: "危害",        color: "var(--aqi-6)" },
+    ];
+    // Concentration upper bounds of each AQI level (from src/domain/aqi_rules.py)
+    const BANDS = {
+      aqi:   [50, 100, 150, 200, 300, 500],
+      pm2_5: [15.4, 35.4, 54.4, 150.4, 250.4, 500.4],
+      pm10:  [54, 125, 254, 354, 424, 604],
+      so2:   [35, 75, 185, 304, 604],
+      no2:   [53, 100, 360, 649, 1249],
+    };
+
+    const INTENT = {
+      trend: "趨勢分析",
+      comparison: "多站比較",
+      interpretation: "AQI 解讀",
+      blocked_causal: "污染來源推斷",
+      blocked_medical: "醫療建議",
+    };
+
+    const REFUSAL = {
+      GUARDRAIL_BLOCKED_CAUSAL: "問題要求判斷污染是誰造成的。觀測資料只記錄濃度，無法證明來源，所以不推測。",
+      GUARDRAIL_BLOCKED_MEDICAL: "問題涉及個人醫療判斷，超出空品觀測資料能回答的範圍。",
+      NEEDS_CLARIFICATION: "問題裡少了測站或時間。補上「哪一站」和「哪一天、幾點到幾點」再問一次。",
+      DATA_ABSENCE: "指定的測站與時段查不到觀測資料，所以不提供數值。",
+    };
+
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let health = null;
+    let lastData = null;
+    let current = { records: [], metric: "pm2_5", byKey: new Map() };
+
+    // ---------- helpers ----------
+    function esc(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+    const isNum = (v) => v !== null && v !== undefined && v !== "" && !Number.isNaN(Number(v));
+    const shortTime = (ts) => (ts || "").slice(5, 16);
+    const aqiLevel = (v) => AQI_LEVELS.find((l) => Number(v) <= l.max) || AQI_LEVELS[AQI_LEVELS.length - 1];
+    const fmtNum = (v) => (isNum(v) ? String(v) : "–");
+
+    function formatRange(a, b) {
+      if (!a) return "";
+      if (!b || a === b) return a;
+      return a.slice(0, 10) === b.slice(0, 10) ? `${a} 至 ${b.slice(11)}` : `${a} 至 ${b}`;
+    }
+
+    // Page-level scroll that works inside iframes (no scrollIntoView).
+    function scrollPageTo(el, offset = 72) {
+      const top = el.getBoundingClientRect().top + window.scrollY - offset;
+      window.scrollTo({ top, behavior: calm.matches ? "auto" : "smooth" });
+    }
+
+    // ---------- markdown ----------
+    const UNSUPPORTED = "[⚠️此數值缺乏原始觀測證據支持]";
+    const LEAD_EMOJI = /^[\p{Extended_Pictographic}️‍\s]+/u;
+
+    function inline(text) {
+      let s = esc(text);
+      s = s.split(UNSUPPORTED).join('<span class="flag">查無觀測依據</span>');
+      s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+      s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      return s;
+    }
+
+    function renderMarkdown(md) {
+      const lines = (md || "").replace(/\r\n/g, "\n").split("\n");
+      const out = [];
+      let inList = false;
+      let table = [];
+
+      const closeList = () => { if (inList) { out.push("</ul>"); inList = false; } };
+      const closeTable = () => {
+        if (!table.length) return;
+        const rows = table.filter((r) => !/^[\s|:-]+$/.test(r));
+        out.push("<table>");
+        rows.forEach((row, i) => {
+          const cells = row.replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+          const tag = i === 0 ? "th" : "td";
+          if (i === 0) out.push("<thead>");
+          if (i === 1) out.push("<tbody>");
+          out.push("<tr>" + cells.map((c) => `<${tag}>${inline(c)}</${tag}>`).join("") + "</tr>");
+          if (i === 0) out.push("</thead>");
+        });
+        if (rows.length > 1) out.push("</tbody>");
+        out.push("</table>");
+        table = [];
+      };
+
+      for (const raw of lines) {
+        const line = raw.trim();
+        if (line.startsWith("|") && line.endsWith("|")) { closeList(); table.push(line); continue; }
+        closeTable();
+        if (!line) { closeList(); continue; }
+
+        if (/^---+$/.test(line)) { closeList(); out.push("<hr />"); }
+        else if (line.startsWith("### ")) { closeList(); out.push(`<h3>${inline(line.slice(4).replace(LEAD_EMOJI, ""))}</h3>`); }
+        else if (line.startsWith("## ")) { closeList(); out.push(`<h2>${inline(line.slice(3).replace(LEAD_EMOJI, ""))}</h2>`); }
+        else if (line.startsWith("> ")) { closeList(); out.push(`<blockquote>${inline(line.slice(2).replace(LEAD_EMOJI, ""))}</blockquote>`); }
+        else if (/^[-*]\s+/.test(line)) {
+          if (!inList) { out.push("<ul>"); inList = true; }
+          out.push(`<li>${inline(line.replace(/^[-*]\s+/, ""))}</li>`);
+        } else { closeList(); out.push(`<p>${inline(line)}</p>`); }
+      }
+      closeList();
+      closeTable();
+      return out.join("\n");
+    }
+
+    // ---------- number → row linking ----------
+    // Mirrors the masking rules in src/agent/evidence_guard.py, plus counts like "5 小時".
+    const MASKS = [
+      /\d{4}[-/]\d{1,2}[-/]\d{1,2}(?:[T\s]\d{1,2}:\d{2}(?::\d{2})?)?/g,
+      /\d{1,2}:\d{2}(?::\d{2})?/g,
+      /(?:\d{4}年)?\d{1,2}月\d{1,2}[日號]/g,
+      /\d{1,2}時(?:\d{1,2}分)?/g,
+      /\d+\s*(?:小時|筆|站|天|個|名|%)/g,
+      /UTC[+-]\d+/g,
+    ];
+    const DATE_LIKE = /\d{4}[-/]\d{1,2}[-/]\d{1,2}/;
+
+    function maskText(text) {
+      const chars = text.split("");
+      for (const re of MASKS) {
+        re.lastIndex = 0;
+        let m;
+        while ((m = re.exec(text))) {
+          for (let i = m.index; i < m.index + m[0].length; i++) chars[i] = " ";
+        }
+      }
+      return chars.join("");
+    }
+
+    // Only the queried metric and AQI can link, except in an AQI reading, where every pollutant is listed.
+    function rowsMatching(value) {
+      const fields = current.intent === "interpretation" ? VALUE_FIELDS : [...new Set([current.metric, "aqi"])];
+      return current.records.filter((r) =>
+        fields.some((f) => isNum(r[f]) && Math.abs(Number(r[f]) - value) < 1e-9)
+      );
+    }
+
+    // Labels that mark a number as computed (mean, change, residual…), so it must not point at a single row.
+    const COMPUTED_LABEL = /(平均|殘差|變化|偏離|差距|幅度|副指標)[^：:，,。（()）]*[：:]?\s*$/;
+
+    function textBefore(container, node, offset) {
+      const range = document.createRange();
+      range.setStart(container, 0);
+      range.setEnd(node, offset);
+      return range.toString().slice(-16);
+    }
+
+    function columnHeader(cell) {
+      const table = cell.closest("table");
+      const th = table && table.querySelectorAll("thead th")[cell.cellIndex];
+      return th ? th.textContent : "";
+    }
+
+    function linkNumbers(root) {
+      if (!current.records.length) return 0;
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      const nodes = [];
+      while (walker.nextNode()) nodes.push(walker.currentNode);
+      let linked = 0;
+
+      for (const node of nodes) {
+        const parent = node.parentElement;
+        if (!parent || parent.closest(".flag, h2, th")) continue;
+        const code = parent.closest("code");
+        if (code && DATE_LIKE.test(code.textContent)) { code.classList.add("keylist"); continue; }
+
+        const cell = parent.closest("td");
+        if (cell && /平均|差距/.test(columnHeader(cell))) continue;
+        const block = parent.closest("li, p, td, blockquote") || root;
+
+        const text = node.nodeValue;
+        const masked = maskText(text);
+        const re = /(?<![A-Za-z0-9_.])\d+(?:\.\d+)?/g;
+        const frag = document.createDocumentFragment();
+        let last = 0;
+        let m;
+        let changed = false;
+
+        while ((m = re.exec(masked))) {
+          const start = m.index;
+          const end = start + m[0].length;
+          const before = text.slice(Math.max(0, start - 8), start);
+          if (/[+\-−]$/.test(before)) continue;                 // signed deltas are computed, not observed
+          if (/(?:ID|Id|SiteId)\s*[:：]?\s*$/.test(before)) continue; // station ids
+          if (/^[A-Za-z]/.test(text.slice(end, end + 1))) continue;
+          if (COMPUTED_LABEL.test(textBefore(block, node, start))) continue;
+
+          const value = Number(m[0]);
+          const hits = rowsMatching(value);
+          if (!hits.length) continue;
+
+          frag.append(text.slice(last, start));
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "ev";
+          btn.textContent = text.slice(start, end);
+          btn.dataset.keys = hits.map((h) => h.record_key).join("\u0001");
+          btn.setAttribute("aria-pressed", "false");
+          btn.setAttribute("aria-label", `${btn.textContent}，對應 ${hits.length} 筆觀測，點一下標出紀錄`);
+          frag.append(btn);
+          last = end;
+          changed = true;
+          linked++;
+        }
+        if (changed) {
+          frag.append(text.slice(last));
+          node.replaceWith(frag);
+        }
+      }
+      return linked;
+    }
+
+    // ---------- chart ----------
+    function niceStep(raw) {
+      const p = Math.pow(10, Math.floor(Math.log10(raw)));
+      const n = raw / p;
+      return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p;
+    }
+
+    function renderChart() {
+      const { records, metric } = current;
+      const wrap = $("chartWrap");
+      const box = $("chart");
+      box.innerHTML = "";
+      const valid = records.filter((r) => isNum(r[metric]));
+      const times = [...new Set(valid.map((r) => r.timestamp))].sort();
+      if (times.length < 2) { wrap.classList.add("hidden"); return; }
+
+      const sites = [...new Set(valid.map((r) => r.site_id))];
+      const multi = sites.length > 1;
+      const W = 520, H = 220;
+      const pad = { t: 8, r: multi ? 52 : 12, b: 24, l: 34 };
+      const iw = W - pad.l - pad.r;
+      const ih = H - pad.t - pad.b;
+
+      const vals = valid.map((r) => Number(r[metric]));
+      const maxV = Math.max(...vals);
+      const minV = Math.min(...vals);
+      const bands = BANDS[metric];
+      const step = niceStep(((bands ? maxV : maxV - minV) || maxV || 1) / 4);
+      const yMin = bands ? 0 : Math.max(0, Math.floor((minV - step * 0.5) / step) * step);
+      const yMax = Math.ceil((maxV + step * 0.3) / step) * step;
+
+      const x = (ts) => pad.l + (times.indexOf(ts) / (times.length - 1)) * iw;
+      const y = (v) => pad.t + ih - ((v - yMin) / (yMax - yMin)) * ih;
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(METRIC[metric]?.label || metric)} 逐時觀測走勢">`;
+
+      if (bands) {
+        let lo = 0;
+        bands.forEach((hi, i) => {
+          const top = Math.min(hi, yMax);
+          if (top > lo && lo < yMax) {
+            const y1 = y(top), y2 = y(Math.max(lo, yMin));
+            svg += `<rect x="${pad.l}" y="${y1}" width="${iw}" height="${y2 - y1}" class="band" fill="${AQI_LEVELS[i].color}" />`;
+            if (y2 - y1 >= 16) svg += `<text class="band-label" x="${pad.l + 6}" y="${y1 + 13}">${AQI_LEVELS[i].name}</text>`;
+          }
+          lo = hi;
+        });
+      }
+
+      for (let v = yMin; v <= yMax + 1e-9; v += step) {
+        const yy = y(v).toFixed(1);
+        svg += `<line class="grid" x1="${pad.l}" x2="${pad.l + iw}" y1="${yy}" y2="${yy}" />`;
+        svg += `<text class="tick" x="${pad.l - 6}" y="${Number(yy) + 3.5}" text-anchor="end">${+v.toFixed(2)}</text>`;
+      }
+
+      const sameDay = times[0].slice(0, 10) === times[times.length - 1].slice(0, 10);
+      const every = Math.max(1, Math.ceil(times.length / 6));
+      times.forEach((ts, i) => {
+        if (i % every === 0 || i === times.length - 1) {
+          svg += `<text class="tick" x="${x(ts)}" y="${H - 8}" text-anchor="middle">${esc(sameDay ? ts.slice(11, 16) : ts.slice(5, 13) + "時")}</text>`;
+        }
+      });
+
+      const dashes = ["", "6 4", "2 3", "10 3 2 3"];
+      const endLabels = [];
+      let ptIndex = 0;
+      sites.forEach((sid, si) => {
+        const pts = valid.filter((r) => r.site_id === sid).sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+        if (pts.length > 1) {
+          const d = pts.map((p, i) => `${i ? "L" : "M"}${x(p.timestamp).toFixed(1)},${y(Number(p[metric])).toFixed(1)}`).join(" ");
+          const dash = dashes[si % dashes.length];
+          svg += dash
+            ? `<path class="series fade" d="${d}" stroke-dasharray="${dash}" />`
+            : `<path class="series draw" pathLength="1" d="${d}" />`;
+        }
+        if (multi) {
+          const lastP = pts[pts.length - 1];
+          endLabels.push({ x: x(lastP.timestamp) + 8, y: y(Number(lastP[metric])) + 4, name: lastP.site_name });
+        }
+        pts.forEach((p) => {
+          svg += `<circle class="pt enter" style="--i:${Math.min(ptIndex++, 40)}" r="3.6" cx="${x(p.timestamp).toFixed(1)}" cy="${y(Number(p[metric])).toFixed(1)}" data-key="${esc(p.record_key)}"></circle>`;
+        });
+      });
+      // keep end-of-line station names from overlapping
+      endLabels.sort((a, b) => a.y - b.y);
+      for (let i = 1; i < endLabels.length; i++) {
+        if (endLabels[i].y - endLabels[i - 1].y < 13) endLabels[i].y = endLabels[i - 1].y + 13;
+      }
+      endLabels.forEach((l) => { svg += `<text class="series-name" x="${l.x}" y="${l.y}">${esc(l.name)}</text>`; });
+      svg += "</svg>";
+      box.innerHTML = svg;
+      wrap.classList.remove("hidden");
+      setReadout(null);
+
+      box.querySelectorAll(".pt").forEach((pt) => {
+        pt.addEventListener("animationend", () => pt.classList.remove("enter"), { once: true });
+        pt.addEventListener("mouseenter", () => hover(pt.dataset.key, true));
+        pt.addEventListener("mouseleave", () => hover(pt.dataset.key, false));
+        pt.addEventListener("click", () => focusEvidence([pt.dataset.key], null));
+      });
+    }
+
+    function setReadout(key) {
+      const el = $("readout");
+      const r = key && current.byKey.get(key);
+      if (!r) {
+        el.textContent = "移到點上看數值；點一下可在下方找到那筆紀錄。";
+        return;
+      }
+      const m = METRIC[current.metric] || { label: current.metric, unit: "" };
+      el.innerHTML = `${esc(r.site_name)} ${esc(shortTime(r.timestamp))}　${esc(m.label)} <strong>${esc(fmtNum(r[current.metric]))}</strong> ${esc(m.unit)}　AQI <strong>${esc(fmtNum(r.aqi))}</strong>`;
+    }
+
+    // ---------- ledger ----------
+    function renderLedger(total) {
+      const { records, metric } = current;
+      const multi = new Set(records.map((r) => r.site_id)).size > 1;
+      $("ledgerMetric").textContent = METRIC[metric]?.label || metric;
+      const sorted = [...records].sort((a, b) => a.timestamp.localeCompare(b.timestamp) || a.site_id - b.site_id);
+      $("ledger").innerHTML = sorted.map((r) => {
+        const lvl = isNum(r.aqi) ? aqiLevel(r.aqi) : null;
+        return `<li><button type="button" class="row" data-key="${esc(r.record_key)}" aria-label="${esc(r.site_name)} ${esc(r.timestamp)}">
+          <span>${esc(shortTime(r.timestamp))}</span>
+          <span class="site">${esc(multi ? r.site_name : r.county + r.site_name)}</span>
+          <span class="num val">${esc(fmtNum(r[metric]))}</span>
+          <span class="num aqi">${lvl ? `<span class="swatch" style="background:${lvl.color}" title="${lvl.name}"></span>` : ""}${esc(fmtNum(r.aqi))}</span>
+        </button></li>`;
+      }).join("");
+
+      const note = $("ledgerNote");
+      if (total > records.length) {
+        note.textContent = `這裡列出前 ${records.length} 筆，檢索結果共 ${total} 筆。`;
+        note.classList.remove("hidden");
+      } else {
+        note.classList.add("hidden");
+      }
+
+      $("ledger").querySelectorAll(".row").forEach((row) => {
+        row.addEventListener("mouseenter", () => hover(row.dataset.key, true));
+        row.addEventListener("mouseleave", () => hover(row.dataset.key, false));
+        row.addEventListener("click", () => focusEvidence([row.dataset.key], null));
+      });
+    }
+
+    function hover(key, on) {
+      document.querySelectorAll(`[data-key="${CSS.escape(key)}"]`).forEach((el) => el.classList.toggle("is-hot", on));
+      setReadout(on ? key : null);
+    }
+
+    // Bring a ledger row into view: scroll the ledger itself when it scrolls, otherwise the page.
+    function revealRow(row) {
+      const list = $("ledger");
+      if (list.scrollHeight > list.clientHeight + 1 && getComputedStyle(list).overflowY !== "visible") {
+        const top = row.offsetTop;
+        const bottom = top + row.offsetHeight;
+        if (top < list.scrollTop) list.scrollTop = top - 8;
+        else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight + 8;
+      } else {
+        const r = row.getBoundingClientRect();
+        if (r.top < 64 || r.bottom > window.innerHeight) scrollPageTo(row, window.innerHeight / 2);
+      }
+    }
+
+    function focusEvidence(keys, sourceBtn) {
+      const set = new Set(keys);
+      document.querySelectorAll(".is-hit").forEach((el) => el.classList.remove("is-hit"));
+      document.querySelectorAll('.ev[aria-pressed="true"]').forEach((b) => b.setAttribute("aria-pressed", "false"));
+      if (sourceBtn) sourceBtn.setAttribute("aria-pressed", "true");
+
+      let firstRow = null;
+      document.querySelectorAll("[data-key]").forEach((el) => {
+        if (set.has(el.dataset.key)) {
+          el.classList.add("is-hit");
+          if (!firstRow && el.classList.contains("row")) firstRow = el;
+        }
+      });
+      if (firstRow) revealRow(firstRow);
+      setReadout(keys[0]);
+      if (keys.length > 1) {
+        $("readout").insertAdjacentText("beforeend", `　（共 ${keys.length} 筆相同數值）`);
+      }
+    }
+
+    // ---------- full table & steps ----------
+    function renderDrawer(data) {
+      const recs = data.records || [];
+      $("fullTableBody").innerHTML = recs.map((r) => `<tr>
+        <td>${esc(r.record_key)}</td><td>${esc(r.timestamp)}</td><td>${esc(r.county + r.site_name)}</td>
+        <td>${esc(fmtNum(r.aqi))}</td><td>${esc(fmtNum(r.pm2_5))}</td><td>${esc(fmtNum(r.pm10))}</td>
+        <td>${esc(fmtNum(r.o3))}</td><td>${esc(fmtNum(r.o3_8hr))}</td><td>${esc(fmtNum(r.no2))}</td>
+        <td>${esc(fmtNum(r.so2))}</td><td>${esc(fmtNum(r.co))}</td><td>${esc(fmtNum(r.wind_speed))}</td>
+      </tr>`).join("");
+      $("tableBlock").classList.toggle("hidden", !recs.length);
+      $("steps").innerHTML = (data.trace || []).map((t) => `<li>${esc(t)}</li>`).join("");
+      $("stepsBlock").classList.toggle("hidden", !(data.trace || []).length);
+      $("drawerSummary").textContent = recs.length
+        ? `全部欄位（${data.total_records} 筆）與代理人的處理步驟`
+        : "代理人的處理步驟";
+      $("drawer").open = false;
+      $("drawer").classList.remove("hidden");
+    }
+
+    // Who wrote the answer text (API field "generation").
+    function generationLabel(g) {
+      if (g === "gemini") {
+        const model = health && health.gemini_model ? ` · ${esc(health.gemini_model)}` : "";
+        return `<span class="gen is-llm" title="Gemini 只改寫已驗證的事實，數字仍逐一查核">Gemini 改寫${model}</span>`;
+      }
+      if (g === "template") return `<span class="gen" title="未設定 Gemini，由程式依固定格式輸出">固定樣板</span>`;
+      if (g === "template_fallback") return `<span class="gen is-fallback" title="Gemini 呼叫失敗或回答不完整，改用固定樣板">固定樣板（Gemini 未完成回答）</span>`;
+      return "";
+    }
+
+    // ---------- result ----------
+    function renderResult(data, { example = false } = {}) {
+      const recs = data.records || [];
+      lastData = data;
+      current = {
+        records: recs,
+        metric: METRIC[data.pollutant] ? data.pollutant : "pm2_5",
+        intent: data.intent,
+        byKey: new Map(recs.map((r) => [r.record_key, r])),
+      };
+
+      $("exampleBanner").classList.toggle("hidden", !example);
+      $("exampleQuery").textContent = example ? data.query : "";
+
+      // facts
+      const facts = [];
+      facts.push(["類型", esc(INTENT[data.intent] || data.intent || "未判定")]);
+      if (data.stations && data.stations.length) {
+        facts.push(["測站", esc(data.stations.map((s) => s.county + s.site_name).join("、"))]);
+      }
+      if (data.t_start) facts.push(["時段", `<span class="num">${esc(formatRange(data.t_start, data.t_end))}</span>`]);
+      if (recs.length) facts.push(["觀測", `<span class="num">${esc(data.total_records)}</span> 筆逐時紀錄`]);
+      const gen = generationLabel(data.generation);
+      if (gen) facts.push(["文字", gen]);
+      if (data.evidence_guard) {
+        const eg = data.evidence_guard;
+        const total = eg.verified_numbers_count + eg.unsupported_numbers_count;
+        facts.push(["數字查核", eg.unsupported_numbers_count === 0
+          ? `<span class="ok">${total} 個數字都有依據</span>`
+          : `<span class="bad">${eg.unsupported_numbers_count} 個數字查無依據，已在文中標出</span>`]);
+      }
+      $("facts").innerHTML = facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+
+      // refusal
+      const refusal = $("refusal");
+      let reason = "";
+      if (data.is_abstention) {
+        reason = REFUSAL[data.abstention_reason] || "目前的資料不足以可靠回答。";
+        if (data.abstention_reason === "DATA_ABSENCE" && health && health.min_timestamp) {
+          reason += `資料涵蓋 ${health.min_timestamp.slice(0, 10)} 至 ${health.max_timestamp.slice(0, 10)}。`;
+        }
+        $("refusalReason").textContent = reason;
+        refusal.classList.remove("hidden");
+      } else {
+        refusal.classList.add("hidden");
+      }
+
+      // answer
+      const answer = $("answer");
+      answer.innerHTML = renderMarkdown(data.final_text);
+      const linked = linkNumbers(answer);
+      $("howToRead").classList.toggle("hidden", linked === 0);
+
+      // evidence
+      const hasEvidence = recs.length > 0;
+      ["chartWrap", "ledgerHead", "ledger"].forEach((id) => $(id).classList.toggle("hidden", !hasEvidence));
+      $("evidenceEmpty").classList.toggle("hidden", hasEvidence);
+      if (hasEvidence) {
+        const m = METRIC[current.metric]?.label || current.metric;
+        const sites = [...new Set(recs.map((r) => r.site_name))];
+        const unit = METRIC[current.metric]?.unit;
+        $("evidenceSub").textContent = `${sites.join("、")}站 ${m}${unit ? `（${unit}）` : ""}，${recs.length} 筆`;
+        renderChart();
+        renderLedger(data.total_records || recs.length);
+      } else {
+        $("evidenceSub").textContent = "";
+        $("ledgerNote").classList.add("hidden");
+        const retrieved = data.abstention_reason === "DATA_ABSENCE";
+        $("evidenceEmpty").innerHTML = retrieved
+          ? "<strong>查無紀錄</strong>代理人檢索了指定的測站與時段，結果是 0 筆，所以不提供任何數值。"
+          : "<strong>沒有檢索觀測紀錄</strong>這題在檢索前就停止了，因此沒有可以對照的紀錄。";
+      }
+
+      renderDrawer(data);
+      $("result").classList.remove("hidden");
+    }
+
+    // ---------- network ----------
+    async function loadBootstrap() {
+      const ds = $("dataset");
+      try {
+        const [hRes, sRes] = await Promise.all([fetch("/api/health"), fetch("/api/stations")]);
+        health = await hRes.json();
+        const st = await sRes.json();
+
+        const items = [];
+        items.push(["逐時觀測", health.mode === "full_csv"
+          ? `${Number(health.total_records).toLocaleString("zh-TW")} 筆`
+          : `<span class="is-warn">示範資料 ${esc(health.total_records)} 筆</span>`]);
+        if (health.min_timestamp) {
+          items.push(["資料範圍", `${esc(health.min_timestamp.slice(0, 10))} → ${esc(health.max_timestamp.slice(0, 10))}`]);
+        }
+        if (health.stations_count) items.push(["測站", `${esc(health.stations_count)} 站`]);
+        items.push(["文字生成", health.gemini_available
+          ? esc(health.gemini_model)
+          : `<span class="is-warn">固定樣板（未設定 Gemini 金鑰）</span>`]);
+        ds.innerHTML = items.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+        if (lastData) {
+          const gen = document.querySelector("#facts .gen");
+          if (gen) gen.outerHTML = generationLabel(lastData.generation);
+        }
+
+        if (st.stations) {
+          const byCounty = new Map();
+          st.stations.forEach((s) => {
+            if (!byCounty.has(s.county)) byCounty.set(s.county, []);
+            byCounty.get(s.county).push(s);
+          });
+          const options = (picked) => [...byCounty].map(([county, list]) =>
+            `<optgroup label="${esc(county)}">${list.map((s) =>
+              `<option value="${esc(s.site_name)}"${s.site_name === picked ? " selected" : ""}>${esc(s.site_name)}</option>`
+            ).join("")}</optgroup>`
+          ).join("");
+          $("stationSelect").innerHTML = options("前鎮");
+          $("stationSelect2").innerHTML = options("小港");
+        }
+      } catch (err) {
+        ds.innerHTML = `<div><dt>資料狀態</dt><dd class="is-warn">連不上分析服務。請在專案資料夾執行 python web_server.py 後重新整理。</dd></div>`;
+      }
+    }
+
+    function setLoading(on) {
+      $("submitBtn").disabled = on;
+      $("submitBtn").textContent = on ? "分析中…" : "開始分析";
+      $("submitBtn").setAttribute("aria-busy", String(on));
+      $("progress").classList.toggle("hidden", !on);
+      document.querySelectorAll(".try-q").forEach((b) => { b.disabled = on; });
+      $("result").classList.toggle("is-stale", on);
+      $("evidence").classList.toggle("is-stale", on);
+    }
+
+    async function submitQuery(query) {
+      $("errorBox").classList.add("hidden");
+      setLoading(true);
+      try {
+        const res = await fetch("/api/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query }),
+        });
+        let data;
+        try { data = await res.json(); } catch { data = {}; }
+        if (!res.ok || data.error) throw new Error(data.error || `伺服器回應 HTTP ${res.status}`);
+
+        renderResult(data);
+        const top = $("result").getBoundingClientRect().top;
+        if (top < 0 || top > window.innerHeight * 0.7) scrollPageTo($("result"));
+      } catch (err) {
+        const msg = err instanceof TypeError
+          ? "連不上分析服務。確認 python web_server.py 仍在執行，再按一次「開始分析」。"
+          : `分析沒有完成：${err.message}`;
+        $("errorBox").textContent = msg;
+        $("errorBox").classList.remove("hidden");
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // ---------- events ----------
+    $("queryForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const q = $("queryInput").value.trim();
+      if (!q) {
+        $("errorBox").textContent = "先寫下問題：哪一站、哪段時間、想看什麼指標。";
+        $("errorBox").classList.remove("hidden");
+        $("queryInput").focus();
+        return;
+      }
+      submitQuery(q);
+    });
+
+    $("queryInput").addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        $("queryForm").requestSubmit();
+      }
+    });
+
+    document.querySelectorAll(".try-q").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        $("queryInput").value = btn.dataset.q;
+        submitQuery(btn.dataset.q);
+      });
+    });
+
+    $("answer").addEventListener("click", (e) => {
+      const btn = e.target.closest(".ev");
+      if (!btn) return;
+      if (btn.getAttribute("aria-pressed") === "true") {
+        btn.setAttribute("aria-pressed", "false");
+        document.querySelectorAll(".is-hit").forEach((el) => el.classList.remove("is-hit"));
+        setReadout(null);
+        return;
+      }
+      focusEvidence(btn.dataset.keys.split("\u0001"), btn);
+    });
+
+    // ---------- builder open / close motion ----------
+    const builder = document.querySelector(".builder");
+    const builderPanel = $("builderPanel");
+    const builderGrid = $("builderGrid");
+    let builderAnim = null;
+
+    [...builderGrid.children].forEach((el, i) => el.style.setProperty("--n", i));
+
+    builder.querySelector("summary").addEventListener("click", (e) => {
+      e.preventDefault();
+      const opening = !builder.classList.contains("is-open");
+      builder.classList.toggle("is-open", opening);
+
+      if (calm.matches) { builder.open = opening; return; }
+
+      // start from wherever an interrupted animation left the panel
+      const from = builder.open ? builderPanel.getBoundingClientRect().height : 0;
+      if (builderAnim) builderAnim.cancel();
+
+      if (opening) {
+        builder.open = true;
+        builderGrid.classList.remove("is-entering");
+        void builderGrid.offsetWidth; // restart the field stagger
+        builderGrid.classList.add("is-entering");
+        const to = builderPanel.scrollHeight;
+        builderAnim = builderPanel.animate(
+          [{ height: `${from}px` }, { height: `${to}px` }],
+          { duration: 400, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+        );
+      } else {
+        builderAnim = builderPanel.animate(
+          [{ height: `${from}px`, opacity: 1 }, { height: "0px", opacity: 0 }],
+          { duration: 220, easing: "cubic-bezier(0.4, 0, 1, 1)" }
+        );
+        builderAnim.onfinish = () => {
+          builder.open = false;
+          builderGrid.classList.remove("is-entering");
+        };
+      }
+      const done = builderAnim;
+      done.addEventListener("finish", () => { if (builderAnim === done) builderAnim = null; });
+    });
+
+    const builderMode = () => document.querySelector('input[name="builderMode"]:checked').value;
+
+    document.querySelectorAll('input[name="builderMode"]').forEach((radio) => {
+      radio.addEventListener("change", () => {
+        const mode = builderMode();
+        builderGrid.classList.remove("is-entering"); // let only the newly shown field animate
+        builderGrid.dataset.mode = mode;
+        $("stationLabel").textContent = mode === "compare" ? "第一個測站" : "測站";
+        $("startLabel").textContent = mode === "interpret" ? "時間" : "開始時間";
+        $("applyBuilderBtn").textContent =
+          { trend: "填入問題欄", compare: "填入比較問題", interpret: "填入解讀問題" }[mode];
+      });
+    });
+
+    $("applyBuilderBtn").addEventListener("click", () => {
+      const st = $("stationSelect").value;
+      const st2 = $("stationSelect2").value;
+      const pol = $("pollutantSelect").value;
+      const d = $("dateInput").value;
+      const ts = $("startTimeInput").value;
+      const te = $("endTimeInput").value;
+      const err = $("errorBox");
+      err.classList.add("hidden");
+
+      const mode = builderMode();
+      if (!st || !d || !ts || (mode !== "interpret" && !te)) {
+        err.textContent = mode === "interpret"
+          ? "選單還沒填完：測站、日期和時間都要選。"
+          : "選單還沒填完：測站、日期與開始、結束時間都要選。";
+        err.classList.remove("hidden");
+        return;
+      }
+
+      if (mode === "interpret") {
+        $("queryInput").value = `請問${st}站 ${d} ${ts} 的空氣品質如何？`;
+      } else if (mode === "compare") {
+        if (!st2 || st2 === st) {
+          err.textContent = "比較需要兩個不同的測站，換一個「和哪一站比」。";
+          err.classList.remove("hidden");
+          $("stationSelect2").focus();
+          return;
+        }
+        const what = pol === "AQI" ? "AQI" : `${pol} 濃度`;
+        $("queryInput").value = `比較${st}站與${st2}站 ${d} ${ts} 到 ${te} 的 ${what}誰比較嚴重？`;
+      } else {
+        $("queryInput").value = `請分析${st}站 ${d} ${ts} 到 ${te} 的 ${pol} 趨勢？`;
+      }
+      $("queryInput").focus();
+    });
+
+    // ---------- tweaks ----------
+    const TWEAK_KEY = "aqi-agent-tweaks";
+    const tweakDefaults = { theme: "soft", density: "comfy", side: "right" };
+    let tweaks = { ...tweakDefaults };
+    try { tweaks = { ...tweakDefaults, ...JSON.parse(localStorage.getItem(TWEAK_KEY) || "{}") }; } catch {}
+
+    function applyTweaks() {
+      const root = document.documentElement;
+      if (tweaks.theme === "soft") root.removeAttribute("data-theme"); else root.dataset.theme = tweaks.theme;
+      if (tweaks.density === "compact") root.dataset.density = "compact"; else root.removeAttribute("data-density");
+      $("workspace").classList.toggle("ev-left", tweaks.side === "left");
+      document.querySelector(`input[name="tw-theme"][value="${tweaks.theme}"]`).checked = true;
+      document.querySelector(`input[name="tw-density"][value="${tweaks.density}"]`).checked = true;
+      document.querySelector(`input[name="tw-side"][value="${tweaks.side}"]`).checked = true;
+      try { localStorage.setItem(TWEAK_KEY, JSON.stringify(tweaks)); } catch {}
+    }
+    [["tw-theme", "theme"], ["tw-density", "density"], ["tw-side", "side"]].forEach(([name, key]) => {
+      document.querySelectorAll(`input[name="${name}"]`).forEach((r) =>
+        r.addEventListener("change", () => { tweaks[key] = r.value; applyTweaks(); })
+      );
+    });
+    function setTweaksOpen(open) {
+      $("tweaks").classList.toggle("hidden", !open);
+      $("tweaksBtn").setAttribute("aria-expanded", String(open));
+      if (open) document.querySelector('#tweaks input:checked').focus();
+    }
+    $("tweaksBtn").addEventListener("click", () => setTweaksOpen($("tweaks").classList.contains("hidden")));
+    $("tweaksClose").addEventListener("click", () => { setTweaksOpen(false); $("tweaksBtn").focus(); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !$("tweaks").classList.contains("hidden")) { setTweaksOpen(false); $("tweaksBtn").focus(); }
+    });
+    applyTweaks();
+
+    // ---------- start ----------
+    if (EXAMPLE) renderResult(EXAMPLE, { example: true });
+    loadBootstrap();
+  </script>
+</body>
+</html>

@@ -38,6 +38,31 @@ def generate_constrained_gemini_summary(
 
     return client.generate(prompt=prompt, system_instruction=system_instruction)
 
+def _choose_text(
+    gemini_client: Optional[GeminiClient],
+    query: str,
+    facts_summary: str,
+    prov_block: str,
+    deterministic_text: str,
+    meta: Optional[Dict[str, str]] = None
+) -> str:
+    """Return Gemini's constrained rewrite when usable, else the deterministic template.
+    If `meta` is given, record which one was used in meta["generation"]:
+    "gemini", "template" (no Gemini configured) or "template_fallback" (Gemini failed or was too short).
+    """
+    if gemini_client and gemini_client.is_available():
+        gemini_text = generate_constrained_gemini_summary(gemini_client, query, facts_summary, prov_block)
+        if gemini_text and len(gemini_text.strip()) > 30:
+            if meta is not None:
+                meta["generation"] = "gemini"
+            return gemini_text
+        if meta is not None:
+            meta["generation"] = "template_fallback"
+        return deterministic_text
+    if meta is not None:
+        meta["generation"] = "template"
+    return deterministic_text
+
 def build_provenance_block(
     retrieval_result: RetrievalResult,
     pollutant: str,
@@ -98,7 +123,8 @@ def format_trend_response(
     retrieval: RetrievalResult,
     baseline: Optional[PersistenceBaselineResult] = None,
     gemini_client: Optional[GeminiClient] = None,
-    query: str = ""
+    query: str = "",
+    meta: Optional[Dict[str, str]] = None
 ) -> str:
     """Format a comprehensive trend answer, optionally enhanced by Gemini constrained generation."""
     spec = get_pollutant_spec(trend.pollutant)
@@ -147,19 +173,14 @@ def format_trend_response(
     prov_block = build_provenance_block(retrieval, trend.pollutant, caveats)
     deterministic_text = "\n".join(lines) + "\n" + prov_block
 
-    if gemini_client and gemini_client.is_available():
-        facts_summary = "\n".join(lines)
-        gemini_text = generate_constrained_gemini_summary(gemini_client, query, facts_summary, prov_block)
-        if gemini_text and len(gemini_text.strip()) > 30:
-            return gemini_text
-
-    return deterministic_text
+    return _choose_text(gemini_client, query, "\n".join(lines), prov_block, deterministic_text, meta)
 
 def format_comparison_response(
     comp: ComparisonResult,
     retrieval: RetrievalResult,
     gemini_client: Optional[GeminiClient] = None,
-    query: str = ""
+    query: str = "",
+    meta: Optional[Dict[str, str]] = None
 ) -> str:
     """Format a multi-station comparison answer, optionally enhanced by Gemini."""
     spec = get_pollutant_spec(comp.pollutant)
@@ -201,20 +222,15 @@ def format_comparison_response(
     prov_block = build_provenance_block(retrieval, comp.pollutant, caveats)
     deterministic_text = "\n".join(lines) + "\n" + prov_block
 
-    if gemini_client and gemini_client.is_available():
-        facts_summary = "\n".join(lines)
-        gemini_text = generate_constrained_gemini_summary(gemini_client, query, facts_summary, prov_block)
-        if gemini_text and len(gemini_text.strip()) > 30:
-            return gemini_text
-
-    return deterministic_text
+    return _choose_text(gemini_client, query, "\n".join(lines), prov_block, deterministic_text, meta)
 
 def format_interpretation_response(
     records: List[RetrievedRow],
     verification: AQIVerificationResult,
     retrieval: RetrievalResult,
     gemini_client: Optional[GeminiClient] = None,
-    query: str = ""
+    query: str = "",
+    meta: Optional[Dict[str, str]] = None
 ) -> str:
     """Format single-station / time AQI interpretation answer, optionally enhanced by Gemini."""
     latest = records[-1] if records else None
@@ -250,10 +266,4 @@ def format_interpretation_response(
     prov_block = build_provenance_block(retrieval, "aqi", caveats)
     deterministic_text = "\n".join(lines) + "\n" + prov_block
 
-    if gemini_client and gemini_client.is_available():
-        facts_summary = "\n".join(lines)
-        gemini_text = generate_constrained_gemini_summary(gemini_client, query, facts_summary, prov_block)
-        if gemini_text and len(gemini_text.strip()) > 30:
-            return gemini_text
-
-    return deterministic_text
+    return _choose_text(gemini_client, query, "\n".join(lines), prov_block, deterministic_text, meta)
